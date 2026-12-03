@@ -53,8 +53,8 @@ flowchart LR
 
 ### Option A — Local Python Virtual Environment
 ```bash
-git clone https://github.com/<your-username>/trace-recon.git
-cd trace-recon
+git clone https://github.com/hridayps/Reconciliation-and-Variance-Engine.git
+cd Reconciliation-and-Variance-Engine
 python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 # macOS / Linux:      source .venv/bin/activate
