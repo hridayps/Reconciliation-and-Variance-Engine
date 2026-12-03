@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import sys
 from datetime import date
@@ -44,12 +45,12 @@ st.caption(
 )
 
 if not latest_meta_path.exists():
-    with st.spinner("No local run found — executing initial 10,000-trade TRACE reconciliation demo..."):
+    with st.spinner("No local run found — executing initial 50,000-trade TRACE reconciliation demo..."):
         run_reconciliation_pipeline(
             as_of_date=date(2025, 12, 31),
-            n_trades=10_000,
+            n_trades=50_000,
             seed=42,
-            run_id="TRACE-DEMO-10K",
+            run_id="TRACE-DEMO-50K",
             cfg=cfg,
         )
 
@@ -63,13 +64,21 @@ cls_df = pd.read_csv(run_dir / "classifier_metrics.csv") if (run_dir / "classifi
 cm_df = pd.read_csv(run_dir / "confusion_matrix.csv", index_col=0) if (run_dir / "confusion_matrix.csv").exists() else pd.DataFrame()
 commentary = (run_dir / "variance_commentary.txt").read_text(encoding="utf-8") if (run_dir / "variance_commentary.txt").exists() else ""
 
+def _fmt_usd(val: float) -> str:
+    if val >= 1e9:
+        return f"${val / 1e9:,.2f}B"
+    if val >= 1e6:
+        return f"${val / 1e6:,.2f}M"
+    return f"${val:,.0f}"
+
+
 # Top KPI Bar
 k1, k2, k3, k4, k5 = st.columns(5)
 k1.metric("Auto-Match Rate", f"{meta['auto_match_rate_pct']:.2f}%")
 k2.metric("Break Detection Recall", f"{meta['detection_recall_pct']:.2f}%")
 k3.metric("Rules Accuracy", f"{meta['rules_accuracy_pct']:.2f}%")
 k4.metric("Total Exceptions", f"{meta['total_exceptions']:,}")
-k5.metric("Gross Variance (USD)", f"${meta['total_abs_variance_usd']:,.0f}")
+k5.metric("Gross Variance (USD)", _fmt_usd(float(meta["total_abs_variance_usd"])))
 
 tabs = st.tabs(
     [
@@ -84,7 +93,11 @@ tabs = st.tabs(
 
 with tabs[0]:
     st.subheader("Auto-Drafted Stakeholder Variance Commentary")
-    st.code(commentary, language="text")
+    st.html(
+        "<div style='background:rgba(148,163,184,0.12);border-left:4px solid #3b82f6;"
+        "padding:12px 16px;border-radius:6px;white-space:pre-wrap;font-family:monospace;"
+        f"font-size:0.88rem;line-height:1.5;'>{html.escape(commentary)}</div>"
+    )
 
     if len(exc_df):
         c1, c2 = st.columns(2)
