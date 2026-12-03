@@ -1,11 +1,18 @@
 # TRACE — Trade-to-Ledger Reconciliation, Anomaly & Control Engine
 
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)](.github/workflows/ci.yml)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-Streamlit%20Cloud-FF4B4B?logo=streamlit&logoColor=white)](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/)
+[![TRACE CI](https://github.com/hridayps/Reconciliation-and-Variance-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/hridayps/Reconciliation-and-Variance-Engine/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![DuckDB](https://img.shields.io/badge/analytical--sql-DuckDB-yellow)
+![DuckDB](https://img.shields.io/badge/analytical--sql-DuckDB%20%7C%20Polars-yellow)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**TRACE** is a control-execution platform engineered to mirror how institutional **Risk Controllers, Product Control, and Middle Office** teams validate trade-to-ledger completeness, investigate valuation variances, enforce SLA-driven exception governance, and tie internal risk feeds to external regulatory filings (`SEC 10-Q/10-K` XBRL). Rather than treating reconciliation as a flat two-CSV diff, TRACE enforces schema contracts, a 12-check Data-Quality Gate, single-policy FX normalization, a six-pass DuckDB/RapidFuzz matching cascade, asset-class materiality tiering, deterministic root-cause classification with an advisory ML ranker, four-eyes sign-off workflows, and a SHA-256 tamper-evident audit trail.
+**TRACE** is an end-to-end **control-execution platform** built to mirror how institutional **Risk Controllers, Product Control, and Middle Office** teams validate trade-to-ledger completeness, investigate valuation variances, enforce SLA-driven exception governance, and tie internal risk feeds to external regulatory filings (`SEC 10-Q/10-K` XBRL). Rather than treating reconciliation as a flat two-CSV diff, TRACE enforces schema contracts, a 12-check Data-Quality Gate, single-policy FX normalization, a six-pass DuckDB/RapidFuzz matching cascade, asset-class materiality tiering, deterministic root-cause classification with an advisory ML ranker, four-eyes sign-off workflows, and a SHA-256 tamper-evident audit trail.
+
+> **Quick Links for Reviewers & Recruiters**  
+> - **Live Interactive Dashboard (Streamlit Cloud)**: [Launch TRACE Controller Workstation](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/)  
+> - **Executive Summary (1-Page Risk Manager Brief)**: [docs/executive_summary.md](docs/executive_summary.md)  
+> - **2-Minute Break-to-Resolution Walkthrough**: [docs/demo_walkthrough.md](docs/demo_walkthrough.md)  
+> - **Governance & Audit Suite**: [Methodology Paper](docs/methodology.md) · [SOP](docs/sop.md) · [RCSA Control Matrix](docs/control_matrix.md) · [UAT Plan & Log](docs/uat_plan.md) · [Interview Prep](docs/interview_prep.md)
 
 > **Honest Simulation Notice**: All Front-Office blotter and General Ledger datasets in this repository are **100% synthetic** (anchored to public FX, market price, US/UK holiday, and GLEIF LEI conventions). Module B SEC EDGAR tie-out uses public XBRL filing schemas as a public-data QA exercise and never implies access to confidential or employer data.
 
@@ -26,9 +33,9 @@
 
 ## Dashboard & Control Workstation Preview
 
-![TRACE Risk Control Dashboard Preview](docs/images/trace_dashboard_preview.png)
+[![TRACE Risk Control Dashboard Preview](docs/images/trace_dashboard_preview.png)](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/)
 
-*Generated directly from `TRACE-DEMO-50K` outputs; launch the live 6-tab Streamlit Controller Workstation with `trace dashboard`.*
+*Click the preview above to open the [**Live 6-Tab Streamlit Controller Workstation**](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/), or launch locally with `trace dashboard`. Metrics shown are generated directly from `TRACE-DEMO-50K`.*
 
 ---
 
@@ -119,8 +126,9 @@ docker run --rm -p 8501:8501 trace-recon:1.0.0
 | [`app/streamlit_app.py`](app/streamlit_app.py) | 6-tab Interactive Controller Workstation (KPIs, cascade funnel, confusion matrix, governed state transitions, SEC waterfall, lineage) |
 | [`sql/duckdb/`](sql/duckdb/) & [`sql/postgres/`](sql/postgres/) | Production-equivalent analytical SQL for DQ checks, tiered matching, and materiality aging |
 | [`alteryx/`](alteryx/) | Alteryx Designer `.yxmd` workflow specification, visual SVG canvas diagram, and tool mapping |
+| [`scripts/`](scripts/) & [`notebooks/`](notebooks/) | One-command 50K demo runner (`run_demo.py`), 3M-row DuckDB + Polars scale benchmark (`benchmark_scale.py`), and executed break-pattern analysis notebook |
 | [`docs/`](docs/) | MkDocs Material suite: [Executive Summary](docs/executive_summary.md), [Methodology Paper](docs/methodology.md), [SOP](docs/sop.md), [RCSA Control Matrix](docs/control_matrix.md), [Data Dictionary](docs/data_dictionary.md), [UAT Plan & Log](docs/uat_plan.md), [2-Min Demo & Lessons Learned](docs/demo_walkthrough.md), [Tableau Guide](docs/tableau_guide.md), [Interview Prep](docs/interview_prep.md) |
-| [`tests/`](tests/) | `pytest` + `Hypothesis` property-based conservation tests, golden regression, idempotency/replay, tamper detection, SEC tie-out |
+| [`tests/`](tests/) | 13 automated `pytest` + `Hypothesis` tests (conservation invariant, golden regression, reporting/Excel/DuckDB SQL, idempotency/replay, tamper detection, SEC tie-out) |
 
 ---
 

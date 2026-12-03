@@ -4,7 +4,10 @@
 
 > **Simulation Notice**: All Front-Office blotter and General Ledger datasets in this repository are **100% synthetic** (anchored to public market/FX/holiday conventions). Module B SEC EDGAR XBRL tie-out uses public filing schemas as an external-reporting QA exercise and never implies access to confidential or employer data.
 
-![TRACE Dashboard Preview](images/trace_dashboard_preview.png)
+- **Live Public Dashboard**: [Launch TRACE Streamlit Workstation](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/)
+- **2-Minute Walkthrough & Lessons Learned**: [demo_walkthrough.md](demo_walkthrough.md)
+
+[![TRACE Dashboard Preview](images/trace_dashboard_preview.png)](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/)
 
 ## Core Architecture
 
