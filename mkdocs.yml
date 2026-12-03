@@ -1,0 +1,28 @@
+site_name: TRACE — Trade-to-Ledger Reconciliation & Control Engine
+site_description: End-to-end Risk Control, Reconciliation, Governance, and SEC Reporting Tie-Out Platform
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Executive Summary: executive_summary.md
+  - Domain Glossary: domain_glossary.md
+  - Methodology Paper: methodology.md
+  - Governance & Controls:
+      - Standard Operating Procedure (SOP): sop.md
+      - RCSA Control Matrix: control_matrix.md
+      - Data Dictionary & Lineage: data_dictionary.md
+      - UAT Plan & Sign-Off Log: uat_plan.md
+      - Issue & Change Log: issue_change_log.md
+      - Limitations & Risks: limitations_risks.md
+  - BI & Interview Prep:
+      - Tableau Public Build Guide: tableau_guide.md
+      - Risk Controller Interview Prep: interview_prep.md

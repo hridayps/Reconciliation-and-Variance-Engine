@@ -1,0 +1,107 @@
+# TRACE Materiality Policy Configuration
+# Thresholds are defined in USD equivalent variance and percentage of notional/MTM.
+# Rationale is documented in docs/methodology.md (Section 5: Materiality Framework).
+
+policy_version: "1.2.0"
+effective_date: "2026-01-01"
+reporting_currency: "USD"
+
+# Global default thresholds (used when an asset class does not override)
+defaults:
+  tier_1:
+    abs_usd_gt: 1000000.0
+    pct_gt: 5.0
+    min_notional_for_pct_usd: 50000.0
+    sla_business_days: 0
+    action: "IMMEDIATE_ESCALATION"
+    requires_four_eyes_signoff: true
+  tier_2:
+    abs_usd_gt: 100000.0
+    pct_gt: 2.0
+    min_notional_for_pct_usd: 50000.0
+    sla_business_days: 1
+    action: "INVESTIGATE_1BD"
+    requires_four_eyes_signoff: true
+  tier_3:
+    abs_usd_gt: 1000.0
+    pct_gt: 0.5
+    min_notional_for_pct_usd: 50000.0
+    sla_business_days: 5
+    action: "INVESTIGATE_5BD"
+    requires_four_eyes_signoff: false
+  tier_4_immaterial:
+    abs_usd_lte: 1000.0
+    sla_business_days: 10
+    action: "AUTO_CLEAR_SAMPLING"
+    sampling_rate: 0.05
+    requires_four_eyes_signoff: false
+
+# Asset-class-specific overrides reflecting instrument liquidity & valuation precision
+asset_classes:
+  FX_FORWARD:
+    tier_1:
+      abs_usd_gt: 1000000.0
+      pct_gt: 5.0
+    tier_2:
+      abs_usd_gt: 100000.0
+      pct_gt: 1.5
+    tier_3:
+      abs_usd_gt: 500.0
+      pct_gt: 0.25
+    tolerance_usd: 25.0
+    tolerance_pct: 0.01
+
+  EQUITY:
+    tier_1:
+      abs_usd_gt: 1000000.0
+      pct_gt: 5.0
+    tier_2:
+      abs_usd_gt: 100000.0
+      pct_gt: 2.0
+    tier_3:
+      abs_usd_gt: 1000.0
+      pct_gt: 0.5
+    tolerance_usd: 10.0
+    tolerance_pct: 0.005
+
+  BOND:
+    tier_1:
+      abs_usd_gt: 1500000.0
+      pct_gt: 5.0
+    tier_2:
+      abs_usd_gt: 150000.0
+      pct_gt: 2.0
+    tier_3:
+      abs_usd_gt: 1000.0
+      pct_gt: 0.5
+    tolerance_usd: 50.0
+    tolerance_pct: 0.01
+
+  SWAP:
+    tier_1:
+      abs_usd_gt: 1000000.0
+      pct_gt: 5.0
+    tier_2:
+      abs_usd_gt: 100000.0
+      pct_gt: 2.5
+    tier_3:
+      abs_usd_gt: 2500.0
+      pct_gt: 0.5
+    tolerance_usd: 100.0
+    tolerance_pct: 0.02
+
+  LOAN:
+    tier_1:
+      abs_usd_gt: 2000000.0
+      pct_gt: 5.0
+    tier_2:
+      abs_usd_gt: 250000.0
+      pct_gt: 2.0
+    tier_3:
+      abs_usd_gt: 2500.0
+      pct_gt: 0.5
+    tolerance_usd: 25.0
+    tolerance_pct: 0.005
+
+# Four-eyes sign-off monetary threshold regardless of tier
+four_eyes_signoff_threshold_usd: 10000.0

@@ -1,0 +1,106 @@
+{
+  "cik": 19617,
+  "entityName": "JPMORGAN CHASE & CO (Public XBRL Structure Sample)",
+  "source_note": "Public SEC XBRL companyfacts schema fixture for offline deterministic QA testing.",
+  "facts": {
+    "us-gaap": {
+      "Assets": {
+        "label": "Assets",
+        "units": {
+          "USD": [
+            {"end": "2024-12-31", "val": 4002814000000, "form": "10-K", "fp": "FY", "fy": 2024},
+            {"end": "2025-03-31", "val": 4143200000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 4189500000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 4210400000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      },
+      "Liabilities": {
+        "label": "Liabilities",
+        "units": {
+          "USD": [
+            {"end": "2024-12-31", "val": 3658056000000, "form": "10-K", "fp": "FY", "fy": 2024},
+            {"end": "2025-03-31", "val": 3792100000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 3832800000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 3848900000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      },
+      "StockholdersEquity": {
+        "label": "Stockholders' Equity",
+        "units": {
+          "USD": [
+            {"end": "2024-12-31", "val": 344758000000, "form": "10-K", "fp": "FY", "fy": 2024},
+            {"end": "2025-03-31", "val": 351100000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 356700000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 361500000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      },
+      "Deposits": {
+        "label": "Deposits",
+        "units": {
+          "USD": [
+            {"end": "2024-12-31", "val": 2406032000000, "form": "10-K", "fp": "FY", "fy": 2024},
+            {"end": "2025-03-31", "val": 2445000000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 2472000000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 2491000000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      },
+      "LoansAndLeasesReceivableNetReportedAmount": {
+        "label": "Loans, Net of Allowance",
+        "units": {
+          "USD": [
+            {"end": "2024-12-31", "val": 1347980000000, "form": "10-K", "fp": "FY", "fy": 2024},
+            {"end": "2025-03-31", "val": 1362400000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 1381200000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 1396500000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      },
+      "LoansAndLeasesReceivableAllowance": {
+        "label": "Allowance for Credit Losses on Loans",
+        "units": {
+          "USD": [
+            {"end": "2024-12-31", "val": 24180000000, "form": "10-K", "fp": "FY", "fy": 2024},
+            {"end": "2025-03-31", "val": 24650000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 25120000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 25510000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      },
+      "ProvisionForLoanLossesExpensed": {
+        "label": "Provision for Credit Losses (Quarterly)",
+        "units": {
+          "USD": [
+            {"end": "2025-03-31", "val": 2740000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 2890000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 2810000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      },
+      "AllowanceForLoanAndLeaseLossesWriteOffsNet": {
+        "label": "Net Charge-Offs (Quarterly)",
+        "units": {
+          "USD": [
+            {"end": "2025-03-31", "val": 2270000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 2420000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 2420000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      },
+      "TradingAssets": {
+        "label": "Trading Assets",
+        "units": {
+          "USD": [
+            {"end": "2024-12-31", "val": 648500000000, "form": "10-K", "fp": "FY", "fy": 2024},
+            {"end": "2025-03-31", "val": 672100000000, "form": "10-Q", "fp": "Q1", "fy": 2025},
+            {"end": "2025-06-30", "val": 689400000000, "form": "10-Q", "fp": "Q2", "fy": 2025},
+            {"end": "2025-09-30", "val": 701200000000, "form": "10-Q", "fp": "Q3", "fy": 2025}
+          ]
+        }
+      }
+    }
+  }
+}

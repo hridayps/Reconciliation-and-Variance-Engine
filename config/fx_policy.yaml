@@ -1,0 +1,28 @@
+# TRACE FX Translation & Valuation Policy
+# Documents the single authoritative FX source and fallback hierarchy
+# used by the Normalization layer (Stage 3).
+
+policy_version: "1.1.0"
+reporting_currency: "USD"
+authoritative_source: "ECB_EOD"
+accepted_sources:
+  - "ECB_EOD"
+  - "FED_H10"
+  - "LONDON_4PM_FIX"
+
+# Holiday / weekend fallback rule: carry forward last published rate up to max_stale_days
+rate_fallback:
+  method: "PRIOR_BUSINESS_DAY"
+  max_stale_days: 4
+  calendar: "US_NY_TARGET"
+
+# Tolerance for distinguishing benign rounding vs. FX rate mismatch
+fx_mismatch_detection:
+  min_rate_diff_bps: 5.0
+  min_variance_usd: 50.0
+
+# Cut-off policy for Timeliness DQ checks (UTC)
+feed_cutoff_utc:
+  front_office_blotter: "23:30:00"
+  general_ledger: "06:00:00"
+  max_t_plus_days_timing_window: 1

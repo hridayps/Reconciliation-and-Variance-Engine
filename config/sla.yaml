@@ -1,0 +1,58 @@
+# TRACE Exception Management, Ownership, SLA & Escalation Policy
+
+policy_version: "1.0.0"
+
+# SLA due dates in business days by Materiality Tier
+sla_business_days:
+  TIER_1: 0
+  TIER_2: 1
+  TIER_3: 5
+  TIER_4: 10
+
+# Aging buckets (calendar days since exception creation)
+aging_buckets:
+  - name: "0-1d"
+    min_days: 0
+    max_days: 1
+  - name: "2-5d"
+    min_days: 2
+    max_days: 5
+  - name: "6-15d"
+    min_days: 6
+    max_days: 15
+  - name: "16-30d"
+    min_days: 16
+    max_days: 30
+  - name: "30+d"
+    min_days: 31
+    max_days: 99999
+
+# Ownership routing by break type (simulated Risk Controllers / Middle Office pods)
+owner_routing:
+  TIMING_CUTOFF: "Middle Office - Trade Capture"
+  FX_RATE_MISMATCH: "Market Risk Controllers - FX Desk"
+  MISSING_BOOKING: "Product Control - Trade Reconciliation"
+  DUPLICATE_BOOKING: "IT Operations & Feed Control"
+  AMEND_CANCEL_REBOOK: "Middle Office - Lifecycle Events"
+  ROUNDING_PRECISION: "Financial Control - GL Accounting"
+  SIGN_ERROR: "Financial Control - GL Accounting"
+  MAPPING_ERROR: "Legal Entity & Chart of Accounts Control"
+  STALE_PRICE: "Valuation Control Group (VCG)"
+  FAT_FINGER: "Front Office Business Management"
+  MANY_TO_ONE: "Product Control - Trade Reconciliation"
+  UNKNOWN: "Risk Controllers - Triage Queue"
+
+# Escalation rules
+escalation:
+  auto_escalate_tier_1: true
+  auto_escalate_on_sla_breach: true
+  escalation_recipients:
+    TIER_1: "VP Risk Control & Legal Entity Controller"
+    TIER_2: "Associate Director - Product Control"
+    TIER_3: "Team Lead - Reconciliation Operations"
+    TIER_4: "Automated Sampling Queue"
+
+# Four-eyes control threshold
+four_eyes:
+  required_for_tiers: ["TIER_1", "TIER_2"]
+  required_above_usd: 10000.0

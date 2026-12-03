@@ -1,0 +1,30 @@
+name: TRACE CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Ruff lint
+        run: ruff check src tests scripts app notebooks
+      - name: Mypy type check
+        run: mypy src
+      - name: Pytest suite (unit, hypothesis, golden, idempotency, reporting, SEC tie-out)
+        run: pytest -v
+      - name: MkDocs strict documentation build
+        run: mkdocs build --strict
+      - name: End-to-end smoke run
+        run: trace run --n-trades 5000 --run-id CI-SMOKE

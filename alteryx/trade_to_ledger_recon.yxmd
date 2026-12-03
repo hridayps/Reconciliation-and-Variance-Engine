@@ -1,0 +1,153 @@
+<?xml version="1.0"?>
+<AlteryxDocument yxmdVer="2024.1">
+  <Nodes>
+    <Node ToolID="1">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.DbFileInput.DbFileInput">
+        <Position x="54" y="90" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <File>..\data\generated\front_office_blotter.csv</File>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Input: Front-Office Blotter</Name>
+          <DefaultAnnotationText>front_office_blotter.csv</DefaultAnnotationText>
+        </Annotation>
+      </Properties>
+    </Node>
+    <Node ToolID="2">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.DbFileInput.DbFileInput">
+        <Position x="54" y="246" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <File>..\data\generated\general_ledger_feed.csv</File>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Input: General Ledger Feed</Name>
+          <DefaultAnnotationText>general_ledger_feed.csv</DefaultAnnotationText>
+        </Annotation>
+      </Properties>
+    </Node>
+    <Node ToolID="3">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.Formula.Formula">
+        <Position x="198" y="90" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <FormulaFields>
+            <FormulaField expression="Uppercase(Trim([trade_id]))" field="trade_id_norm" size="64" type="V_WString" />
+          </FormulaFields>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Normalize Blotter Keys</Name>
+        </Annotation>
+      </Properties>
+    </Node>
+    <Node ToolID="4">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.Formula.Formula">
+        <Position x="198" y="246" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <FormulaFields>
+            <FormulaField expression="Uppercase(Trim([source_trade_ref]))" field="source_trade_ref_norm" size="64" type="V_WString" />
+          </FormulaFields>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Normalize GL Refs</Name>
+        </Annotation>
+      </Properties>
+    </Node>
+    <Node ToolID="5">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.Join.Join">
+        <Position x="354" y="168" />
+      </GuiSettings>
+      <Properties>
+        <Configuration joinByRecordPos="False">
+          <JoinInfo connection="Left"><Field field="trade_id_norm" /></JoinInfo>
+          <JoinInfo connection="Right"><Field field="source_trade_ref_norm" /></JoinInfo>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Join: Exact Trade-to-GL Match</Name>
+        </Annotation>
+      </Properties>
+    </Node>
+    <Node ToolID="6">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.Formula.Formula">
+        <Position x="510" y="168" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <FormulaFields>
+            <FormulaField expression="[mtm_local] - [amount_local]" field="variance_local" type="Double" />
+            <FormulaField expression="ABS([mtm_local]*[fx_rate_used] - [amount_usd])" field="abs_variance_usd" type="Double" />
+            <FormulaField expression="IF [abs_variance_usd] &gt; 1000000 THEN 'TIER_1' ELSEIF [abs_variance_usd] &gt; 100000 THEN 'TIER_2' ELSEIF [abs_variance_usd] &gt; 1000 THEN 'TIER_3' ELSE 'TIER_4' ENDIF" field="materiality_tier" size="16" type="V_WString" />
+          </FormulaFields>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Variance &amp; Materiality Tiering</Name>
+        </Annotation>
+      </Properties>
+    </Node>
+    <Node ToolID="7">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.Filter.Filter">
+        <Position x="666" y="168" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <Expression>[abs_variance_usd] &gt; 0.01 OR [posting_date] != [trade_date]</Expression>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Filter: Exceptions Only</Name>
+        </Annotation>
+      </Properties>
+    </Node>
+    <Node ToolID="8">
+      <GuiSettings Plugin="AlteryxSpatialPluginsGui.Summarize.Summarize">
+        <Position x="822" y="90" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <SummarizeFields>
+            <SummarizeField field="materiality_tier" action="GroupBy" rename="materiality_tier" />
+            <SummarizeField field="trade_id" action="Count" rename="exception_count" />
+            <SummarizeField field="abs_variance_usd" action="Sum" rename="gross_variance_usd" />
+          </SummarizeFields>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Summarize by Materiality Tier</Name>
+        </Annotation>
+      </Properties>
+    </Node>
+    <Node ToolID="9">
+      <GuiSettings Plugin="AlteryxBasePluginsGui.DbFileOutput.DbFileOutput">
+        <Position x="822" y="246" />
+      </GuiSettings>
+      <Properties>
+        <Configuration>
+          <File>..\outputs\alteryx_exceptions.csv</File>
+        </Configuration>
+        <Annotation DisplayMode="0">
+          <Name>Output: Exception Log CSV</Name>
+        </Annotation>
+      </Properties>
+    </Node>
+  </Nodes>
+  <Connections>
+    <Connection><Origin ToolID="1" Connection="Output" /><Destination ToolID="3" Connection="Input" /></Connection>
+    <Connection><Origin ToolID="2" Connection="Output" /><Destination ToolID="4" Connection="Input" /></Connection>
+    <Connection><Origin ToolID="3" Connection="Output" /><Destination ToolID="5" Connection="Left" /></Connection>
+    <Connection><Origin ToolID="4" Connection="Output" /><Destination ToolID="5" Connection="Right" /></Connection>
+    <Connection><Origin ToolID="5" Connection="Join" /><Destination ToolID="6" Connection="Input" /></Connection>
+    <Connection><Origin ToolID="6" Connection="Output" /><Destination ToolID="7" Connection="Input" /></Connection>
+    <Connection><Origin ToolID="7" Connection="True" /><Destination ToolID="8" Connection="Input" /></Connection>
+    <Connection><Origin ToolID="7" Connection="True" /><Destination ToolID="9" Connection="Input" /></Connection>
+  </Connections>
+  <Properties>
+    <MetaInfo>
+      <Name>TRACE Core Trade-to-Ledger Reconciliation Workflow</Name>
+      <Description>Rebuilds the core TRACE ingestion, normalization, exact join, variance, and materiality filter pipeline in Alteryx Designer.</Description>
+    </MetaInfo>
+  </Properties>
+</AlteryxDocument>
