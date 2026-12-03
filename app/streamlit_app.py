@@ -3,21 +3,29 @@
 from __future__ import annotations
 
 import json
+import sys
+from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from trace_recon.config import load_config
-from trace_recon.exceptions import (
+_SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+
+from trace_recon.config import load_config  # noqa: E402
+from trace_recon.exceptions import (  # noqa: E402
     AuditTrail,
     FourEyesViolationError,
     InvalidTransitionError,
     transition_exception,
     verify_audit_chain,
 )
-from trace_recon.models import ExceptionStatus
+from trace_recon.flows import run_reconciliation_pipeline  # noqa: E402
+from trace_recon.models import ExceptionStatus  # noqa: E402
 
 st.set_page_config(
     page_title="TRACE | Risk Control & Reconciliation Engine",
@@ -36,8 +44,14 @@ st.caption(
 )
 
 if not latest_meta_path.exists():
-    st.warning("No completed TRACE run found yet. Run `trace run` from the CLI first.")
-    st.stop()
+    with st.spinner("No local run found — executing initial 10,000-trade TRACE reconciliation demo..."):
+        run_reconciliation_pipeline(
+            as_of_date=date(2025, 12, 31),
+            n_trades=10_000,
+            seed=42,
+            run_id="TRACE-DEMO-10K",
+            cfg=cfg,
+        )
 
 meta = json.loads(latest_meta_path.read_text(encoding="utf-8"))
 run_dir = outputs_dir / "runs" / meta["run_id"]
