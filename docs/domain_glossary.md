@@ -22,3 +22,22 @@ This reference summarizes the core Risk Control and Middle Office accounting con
 - **Market Risk**: Risk of MTM losses from rate, equity, FX, or credit-spread movements (drives trading-book MTM reconciliations).
 - **Credit Risk**: Risk of counterparty default and credit losses; reflected in **Allowance for Credit Losses (ACL)** and **Provision / Net Charge-Off** roll-forwards (tested in Module B SEC tie-out).
 - **Liquidity Risk**: Risk of inability to fund obligations or unwind positions without material haircut; depends on accurate settlement-date ladders, deposit balances, and unencumbered asset counts.
+
+---
+
+## 5. One-Page Trade-to-Ledger Process Diagram
+
+```mermaid
+flowchart TD
+    T["1. Front-Office Execution<br/>Trade Date (T+0) | Value Date | Settle Date"] --> B["2. Front-Office Blotter Feed<br/>(23:30 UTC Cut-Off)"]
+    T --> G["3. General Ledger Sub-Ledger<br/>(06:00 UTC T+1 Batch)"]
+    B --> DQ["4. Ingestion & DQ Gate<br/>Pandera Contracts + DQ-001..012"]
+    G --> DQ
+    DQ -->|CRITICAL Fail| HALT["Halt Run & Quarantine<br/>Notify IT Feed Control"]
+    DQ -->|PASS| NRM["5. Normalization<br/>ECB_EOD FX Policy + US/UK Holidays"]
+    NRM --> MTH["6. Six-Pass Matching Cascade<br/>Exact -> Composite -> Tolerance -> Fuzzy -> Split Legs -> Residual"]
+    MTH -->|Clean Match| CLR["Auto-Cleared (99.8% Match Rate)"]
+    MTH -->|Variance or Unmatched| VAR["7. Materiality Tiering & Root Cause<br/>Tier 1-4 + Rules Cascade + Advisory ML"]
+    VAR --> EXC["8. Governed Exception Workflow<br/>SLA Escalation -> Investigation -> 4-Eyes Sign-Off -> SHA-256 Audit"]
+    EXC --> RPT["9. Daily Recon Pack, Excel & Module B SEC Tie-Out"]
+```

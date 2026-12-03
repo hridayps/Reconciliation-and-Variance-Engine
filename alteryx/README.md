@@ -16,4 +16,4 @@ This directory contains an Alteryx Designer (`v2024.1`) `.yxmd` workflow specifi
 | `7. Filter (Exceptions)` | Break flag isolation |
 | `8. Summarize` & `9. Output Data` | `trace.reporting.excel_pack` & `fact_exceptions.csv` |
 
-> **Honest Note**: `trade_to_ledger_recon.yxmd` was authored as a valid Alteryx Designer XML workflow specification; run it inside Alteryx Designer Desktop on Windows with `write_csv=True` generated inputs (`data/generated/*.csv`) to produce live canvas browse snapshots.
+> **Honest Note**: `trade_to_ledger_recon.yxmd` was authored as a valid Alteryx Designer XML workflow specification; run `trace generate --write-csv` to export CSV inputs (`data/generated/*.csv`) and open the `.yxmd` file inside Alteryx Designer Desktop on Windows to inspect live canvas browse snapshots.

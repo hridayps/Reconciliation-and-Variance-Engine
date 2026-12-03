@@ -9,6 +9,7 @@ import json
 import time
 
 import duckdb
+import polars as pl
 import psutil
 
 from trace_recon.config import load_config
@@ -65,6 +66,36 @@ def run_scale_benchmark(n_trades: int = 1_000_000) -> dict[str, object]:
     ).fetchone()
     con.close()
     t_sql = round(time.perf_counter() - t_sql0, 3)
+
+    # Polars lazy Parquet heavy-join benchmark for Pass 1 Exact matching
+    t_pl0 = time.perf_counter()
+    lf_b = pl.scan_parquet(summary.blotter_path).select(
+        ["trade_id", "version", "trade_date", "mtm_local"]
+    )
+    lf_g = (
+        pl.scan_parquet(summary.gl_path)
+        .select(["gl_entry_id", "source_trade_ref", "source_version", "posting_date", "amount_local"])
+        .unique(subset=["source_trade_ref", "source_version"], keep="first")
+    )
+    pl_stats = (
+        lf_b.join(
+            lf_g,
+            left_on=["trade_id", "version"],
+            right_on=["source_trade_ref", "source_version"],
+            how="inner",
+        )
+        .select(
+            pl.len().alias("pass1_matched"),
+            (
+                ((pl.col("mtm_local") - pl.col("amount_local")).abs() > 0.01)
+                | (pl.col("trade_date") != pl.col("posting_date"))
+            )
+            .sum()
+            .alias("flagged_breaks"),
+        )
+        .collect()
+    )
+    t_pl = round(time.perf_counter() - t_pl0, 3)
     rss_mb = round(proc.memory_info().rss / (1024 * 1024), 2)
 
     report = {
@@ -74,6 +105,8 @@ def run_scale_benchmark(n_trades: int = 1_000_000) -> dict[str, object]:
         "total_combined_rows": summary.n_blotter_rows + summary.n_gl_rows,
         "generation_seconds": t_gen,
         "duckdb_recon_seconds": t_sql,
+        "polars_recon_seconds": t_pl,
+        "polars_pass1_matched": int(pl_stats["pass1_matched"][0]),
         "pass1_matched": int(res[0]) if res else 0,
         "flagged_breaks": int(res[1]) if res else 0,
         "peak_rss_mb": rss_mb,

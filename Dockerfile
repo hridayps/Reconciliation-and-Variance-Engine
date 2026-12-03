@@ -17,4 +17,4 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 EXPOSE 8501
 
-CMD ["trace", "run", "--n-trades", "25000"]
+CMD ["sh", "-c", "trace run --n-trades 25000 && streamlit run app/streamlit_app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true"]

@@ -7,9 +7,11 @@ from pathlib import Path
 
 import duckdb
 import openpyxl
+import polars as pl
 
 from trace_recon.config import TraceConfig
 from trace_recon.flows import run_reconciliation_pipeline
+from trace_recon.generate import generate_synthetic_feeds
 
 
 def test_excel_formulas_html_pack_and_duckdb_sql(tmp_path: Path, trace_cfg: TraceConfig) -> None:
@@ -79,3 +81,29 @@ def test_excel_formulas_html_pack_and_duckdb_sql(tmp_path: Path, trace_cfg: Trac
     assert m_df.iloc[0]["match_pass"] == "PASS_1_EXACT"
     assert int(m_df.iloc[0]["matched_trades"]) > 0
     con.close()
+
+    # 4. Verify Polars lazy Parquet Pass-1 join matches DuckDB count
+    pl_cnt = (
+        pl.scan_parquet(d_dir / "front_office_blotter.parquet")
+        .join(
+            pl.scan_parquet(d_dir / "general_ledger_feed.parquet")
+            .filter(~pl.col("source_trade_ref").str.contains(r"-LEG\d+$"))
+            .unique(subset=["source_trade_ref", "source_version"], keep="first"),
+            left_on=["trade_id", "version"],
+            right_on=["source_trade_ref", "source_version"],
+            how="inner",
+        )
+        .select(pl.len())
+        .collect()
+        .item()
+    )
+    assert int(pl_cnt) == int(m_df.iloc[0]["matched_trades"])
+
+
+def test_csv_export_for_alteryx(tmp_path: Path) -> None:
+    d_dir = tmp_path / "csv_gen"
+    summary = generate_synthetic_feeds(output_dir=d_dir, n_trades=50, seed=19, write_csv=True)
+    assert (d_dir / "front_office_blotter.csv").exists()
+    assert (d_dir / "general_ledger_feed.csv").exists()
+    assert (d_dir / "ground_truth_breaks.csv").exists()
+    assert summary.n_trades_generated == 50

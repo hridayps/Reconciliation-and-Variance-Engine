@@ -24,6 +24,14 @@
 
 ---
 
+## Dashboard & Control Workstation Preview
+
+![TRACE Risk Control Dashboard Preview](docs/images/trace_dashboard_preview.png)
+
+*Generated directly from `TRACE-DEMO-50K` outputs; launch the live 6-tab Streamlit Controller Workstation with `trace dashboard`.*
+
+---
+
 ## Architecture Overview
 
 ```mermaid
@@ -111,7 +119,7 @@ docker run --rm -p 8501:8501 trace-recon:1.0.0
 | [`app/streamlit_app.py`](app/streamlit_app.py) | 6-tab Interactive Controller Workstation (KPIs, cascade funnel, confusion matrix, governed state transitions, SEC waterfall, lineage) |
 | [`sql/duckdb/`](sql/duckdb/) & [`sql/postgres/`](sql/postgres/) | Production-equivalent analytical SQL for DQ checks, tiered matching, and materiality aging |
 | [`alteryx/`](alteryx/) | Alteryx Designer `.yxmd` workflow specification, visual SVG canvas diagram, and tool mapping |
-| [`docs/`](docs/) | MkDocs Material suite: [Executive Summary](docs/executive_summary.md), [Methodology Paper](docs/methodology.md), [SOP](docs/sop.md), [RCSA Control Matrix](docs/control_matrix.md), [Data Dictionary](docs/data_dictionary.md), [UAT Plan & Log](docs/uat_plan.md), [Tableau Guide](docs/tableau_guide.md), [Interview Prep](docs/interview_prep.md) |
+| [`docs/`](docs/) | MkDocs Material suite: [Executive Summary](docs/executive_summary.md), [Methodology Paper](docs/methodology.md), [SOP](docs/sop.md), [RCSA Control Matrix](docs/control_matrix.md), [Data Dictionary](docs/data_dictionary.md), [UAT Plan & Log](docs/uat_plan.md), [2-Min Demo & Lessons Learned](docs/demo_walkthrough.md), [Tableau Guide](docs/tableau_guide.md), [Interview Prep](docs/interview_prep.md) |
 | [`tests/`](tests/) | `pytest` + `Hypothesis` property-based conservation tests, golden regression, idempotency/replay, tamper detection, SEC tie-out |
 
 ---

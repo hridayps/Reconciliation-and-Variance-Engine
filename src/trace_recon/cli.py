@@ -26,11 +26,12 @@ def main() -> None:
 @click.option("--n-trades", default=25_000, show_default=True, help="Number of synthetic trades to generate.")
 @click.option("--seed", default=42, show_default=True, help="Deterministic PRNG seed.")
 @click.option("--output-dir", type=click.Path(path_type=Path), default=None)
-def generate(n_trades: int, seed: int, output_dir: Path | None) -> None:
+@click.option("--write-csv", is_flag=True, help="Also export CSV feeds (for Alteryx Designer / Excel).")
+def generate(n_trades: int, seed: int, output_dir: Path | None, write_csv: bool) -> None:
     """Generate synthetic Front-Office blotter, GL feed, reference tables, and ground-truth breaks."""
     cfg = load_config()
     out = output_dir or (cfg.data_dir / "generated")
-    summary = generate_synthetic_feeds(output_dir=out, n_trades=n_trades, seed=seed)
+    summary = generate_synthetic_feeds(output_dir=out, n_trades=n_trades, seed=seed, write_csv=write_csv)
     click.echo(json.dumps({
         "n_trades_generated": summary.n_trades_generated,
         "n_blotter_rows": summary.n_blotter_rows,

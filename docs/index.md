@@ -4,6 +4,8 @@
 
 > **Simulation Notice**: All Front-Office blotter and General Ledger datasets in this repository are **100% synthetic** (anchored to public market/FX/holiday conventions). Module B SEC EDGAR XBRL tie-out uses public filing schemas as an external-reporting QA exercise and never implies access to confidential or employer data.
 
+![TRACE Dashboard Preview](images/trace_dashboard_preview.png)
+
 ## Core Architecture
 
 1. **Data Generation & Real Anchors** — Seeded 24-month multi-asset activity (`FX_FORWARD`, `BOND`, `EQUITY`, `SWAP`, `LOAN`) with 11 labelled break types and month-end/holiday spike patterns.
