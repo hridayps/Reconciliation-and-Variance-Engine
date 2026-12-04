@@ -23,11 +23,12 @@
 | Metric | Measured Result | Scope / Evidence |
 | :--- | :--- | :--- |
 | **Pass 1 Join & Full Pipeline Scale** | **Pass 1 exact-match join on 3.00M rows: 1.52s** (DuckDB) / **0.85s** (Polars); **Full 9-stage pipeline (200K trades): 31.75s** | `scripts/benchmark_scale.py` (`3,002,809` Pass-1 rows; `400,412` full-pipeline rows; `2,513 MB` OS `peak_wset`) |
-| **Six-Pass Auto-Match Rate** | **99.82%** (`97.33%` Pass 1 Exact; `49,006` clean auto-cleared) | `TRACE-DEMO-50K` (`49,968` blotter / `50,177` GL rows, 24-month history) |
-| **Break Detection & Rules Precision** | **100.0% recall on injected breaks (synthetic data designed alongside the rules)**, **0.0% FPR**, **96.53% Rules Accuracy** | Validated against `1,094` hidden ground-truth breaks across 11 break types |
+| **Six-Pass Auto-Match Rate** | **99.81%** (`98.04%` Pass 1 Exact; `128` Pass 4 Fuzzy; `49,002` clean auto-cleared) | `TRACE-DEMO-50K` (`seed=42`, `49,968` blotter / `50,163` GL rows, 24-month history) |
+| **Break Detection & Rules Precision** | **100.0% recall on injected breaks (synthetic data designed alongside the rules)**, **0.016% FPR**, **96.98% Rules Accuracy** | Validated against `1,094` hidden ground-truth breaks across 11 break types (`1,102` total exceptions) |
+| **Blind Out-of-Sample Seed (`seed=137`)** | **99.82% Auto-Match**, **100.0% injected recall**, **0.020% FPR**, **95.03% Rules Accuracy** | Frozen thresholds on `50,000` blind trades (`49,973` blotter / `50,135` GL, `90` Pass 4 Fuzzy, `40` Tier 1 / `1,056` breaks) |
 | **Control & Governance Coverage** | **12/12 DQ Checks**, **4/4 SEC QA Checks**, **SHA-256 Audit Chain** | Automated halt on `CRITICAL` DQ fails; four-eyes closure `>$10,000` |
 
-*Scope Note: Auto-clearing `49,006` clean matched trades out of `49,968` (`98.07%`) isolates controller review to `1,094` actionable exceptions; the matching rules and synthetic break generator were developed together, so injected-break recall does not substitute for validation on real external feeds.*
+*Scope Note: Auto-clearing `49,002` clean matched trades out of `49,968` (`98.07%`) isolates controller review strictly to `1,102` actionable exceptions. The matching rules and synthetic break generator were developed together, so injected-break recall does not substitute for validation on real external feeds. The secondary Gradient Boosting ranker is trained on the rules' own labels (`predicted_break_type`), so it is strictly advisory and does not add independent validation evidence.*
 
 ---
 
@@ -35,7 +36,7 @@
 
 [![TRACE Risk Control Dashboard Preview](docs/images/trace_dashboard_preview.png)](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/)
 
-*Click the preview above to open the [**Live 6-Tab Streamlit Controller Workstation**](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/), or launch locally with `trace dashboard`. Metrics shown are generated directly from `TRACE-DEMO-50K`.*
+*Click the preview above to open the [**Live 6-Tab Streamlit Controller Workstation**](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/), or launch locally with `trace dashboard`. App may take ~1 minute to start if idle.*
 
 ---
 
@@ -51,7 +52,7 @@ flowchart LR
     F --> G["7. Root-Cause Engine<br/>(Deterministic Rules + Advisory ML)"]
     G --> H["8. Exception Workflow<br/>(State Machine + SLA + 4-Eyes + SHA-256 Log)"]
     H --> I["9. Reporting & BI<br/>(Formula Excel, HTML Pack, Streamlit, Tableau CSVs)"]
-    D --> J["Module B: SEC EDGAR XBRL Tie-Out<br/>(QA Checks + QoQ ACL Waterfall)"]
+    D --> J["Module B: SEC EDGAR QA &<br/>Scale Sanity Check"]
 ```
 
 ---
@@ -104,16 +105,23 @@ docker run --rm -p 8501:8501 trace-recon:1.0.0
 
 | Matching Pass | Blotter Trades | % of Blotter | Mechanism |
 | :--- | ---: | ---: | :--- |
-| `PASS_1_EXACT` | 48,636 | 97.334% | `trade_id + version == source_trade_ref + source_version` (DuckDB `ROW_NUMBER()`) |
-| `PASS_2_COMPOSITE` | 1,075 | 2.151% | Unlinked `EXT-*` / formatted refs matched on instrument, normalized counterparty, entity, date, local amount |
+| `PASS_1_EXACT` | 48,989 | 98.041% | `trade_id + version == source_trade_ref + source_version` (DuckDB `ROW_NUMBER()`) |
+| `PASS_2_COMPOSITE` | 590 | 1.181% | Unlinked `EXT-*` refs matched on instrument, normalized counterparty, entity, date, local amount |
 | `PASS_3_TOLERANCE` | 89 | 0.178% | Amend/cancel version deltas (`v2` vs `v1`) & `T+1` date / tolerance bands |
-| `PASS_4_FUZZY` | 0 | 0.000% | `RapidFuzz` reference & counterparty matching (verified via dedicated unit test when instrument/amount also drift) |
+| `PASS_4_FUZZY` | 128 | 0.256% | `RapidFuzz` reference & counterparty matching on noisy refs / abbreviated counterparties |
 | `PASS_5_AGGREGATION` | 76 | 0.152% | Many-to-one summation of split GL allocation legs (`-LEG1`, `-LEG2`, ...) |
-| `PASS_6_UNMATCHED` | 92 | 0.184% | Residual missing bookings & duplicate feed re-send candidates |
+| `PASS_6_UNMATCHED` | 96 | 0.192% | Residual missing bookings (`92` true missing + `4` fuzzy misses -> `0.0164%` FPR) |
 
-**Classifier Accuracy (`96.53%` deterministic rules across `1,094` breaks)**:
+**Classifier Accuracy (`96.98%` deterministic rules across `1,094` injected breaks)**:
 - `100%` Precision & Recall (`F1 = 1.0000`) on **9 of 11 break types**: `TIMING_CUTOFF`, `FX_RATE_MISMATCH`, `MISSING_BOOKING`, `DUPLICATE_BOOKING`, `AMEND_CANCEL_REBOOK`, `SIGN_ERROR`, `MAPPING_ERROR`, `FAT_FINGER`, `MANY_TO_ONE`.
-- **Documented Weak Spot**: Overlap between `ROUNDING_PRECISION` (`Recall = 0.6731`, `Precision = 0.9459`) and `STALE_PRICE` (`Precision = 0.6822`, `Recall = 0.9481`) when subtle stale-price ticks produce `<$50` deltas or rounding drifts exceed `$50`.
+- **Documented Weak Spot**: Overlap between `ROUNDING_PRECISION` (`Recall = 0.7308`, `Precision = 0.9383`) and `STALE_PRICE` (`Precision = 0.7200`, `Recall = 0.9351`) when subtle stale-price ticks produce small local deltas near rounding bounds (`33` misclassifications total).
+- **Advisory ML Disclaimer**: The secondary `HistGradientBoostingClassifier` (`96.80%` CV accuracy) is trained on the rules' own output labels (`predicted_break_type`), so it provides Top-3 triage suggestions only and adds no independent validation evidence.
+
+---
+
+## How I Built This and What I Learned
+
+I built TRACE to understand how Risk Controllers and Product Control teams actually run reconciliations under governance rather than just diffing two CSVs in pandas. Designing the ingestion gate and `DQ-001`–`DQ-012` checks taught me that proving completeness and conservation (`matched + unmatched == source`) comes before matching logic—and caught my own stale-data bug where changing `--n-trades` silently reused old Parquet files until I enforced `feed_manifest.json` verification. Recalibrating `config/materiality.yaml` also showed me how fast bad thresholds break operations: triggering Tier 1 on small 5% differences plus 24-month SLA dates flooded the queue with `247` Tier 1 breaks and `1,013` escalations, whereas calibrating against desk-limit fractions cut Tier 1 to `61` (`5.5%`). Connecting Module B to live SEC EDGAR XBRL filings surfaced another real-world surprise: JPMorgan's live tags use 9-month YTD credit-loss flows (`FinancingReceivableExcludingAccruedInterestCreditLossExpenseReversal`) rather than standalone quarterly flows, requiring quarter-over-quarter YTD differencing for the ACL roll-forward to pass. Next, I would add multi-label break tagging so compound breaks (like a `T+1` timing shift paired with an FX fixing difference) surface both drivers instead of only the first rule in the cascade.
 
 ---
 
@@ -128,7 +136,7 @@ docker run --rm -p 8501:8501 trace-recon:1.0.0
 | [`alteryx/`](alteryx/) | Design specification mapping TRACE to Alteryx Designer tools (`.yxmd` XML + SVG diagram; not executed in Designer) |
 | [`scripts/`](scripts/) & [`notebooks/`](notebooks/) | One-command 50K demo runner (`run_demo.py`), 3M-row DuckDB + Polars scale benchmark (`benchmark_scale.py`), and executed break-pattern analysis notebook |
 | [`docs/`](docs/) | MkDocs Material suite: [Executive Summary](docs/executive_summary.md), [Methodology Paper](docs/methodology.md), [SOP](docs/sop.md), [RCSA Control Matrix](docs/control_matrix.md), [Data Dictionary](docs/data_dictionary.md), [UAT Plan & Log](docs/uat_plan.md), [2-Min Demo & Lessons Learned](docs/demo_walkthrough.md), [Tableau Guide](docs/tableau_guide.md) |
-| [`tests/`](tests/) | 14 automated `pytest` + `Hypothesis` tests (manifest check, conservation invariant, golden regression, reporting/Excel/DuckDB SQL, idempotency/replay, tamper detection, SEC tie-out) |
+| [`tests/`](tests/) | 16 automated `pytest` + `Hypothesis` tests (manifest check, conservation invariant, golden regression, blind-seed & compound breaks, reporting/Excel/DuckDB SQL, idempotency/replay, tamper detection, SEC QA) |
 
 ---
 

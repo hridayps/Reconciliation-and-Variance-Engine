@@ -161,31 +161,30 @@ In regulated risk control, **auditors require deterministic, reproducible rules*
 11. `0 < |mtm_local - gl_amount_local| <= 50.0` -> `ROUNDING_PRECISION`; `> 50.0` -> `STALE_PRICE`
 
 ### 6.2 Secondary ML Ranker (`src/trace_recon/classify/ml_ranker.py`)
-A 5-fold out-of-fold cross-validated `HistGradientBoostingClassifier` trained on 15 engineered numeric features (log variance, variance %, local ratio, sign-sum ratio, FX bps delta, flags) generates **Top-3 ranked root-cause suggestions** with confidence probabilities and per-ticket z-score feature drivers (`variance_pct`, `log_abs_var_usd`, `local_ratio_clipped`, etc.), displayed strictly as an **advisory aid** for the investigating analyst.
+A 5-fold out-of-fold cross-validated `HistGradientBoostingClassifier` trained on 15 engineered numeric features (log variance, variance %, local ratio, sign-sum ratio, FX bps delta, flags) generates **Top-3 ranked root-cause suggestions** with confidence probabilities and per-ticket z-score feature drivers (`variance_pct`, `log_abs_var_usd`, `local_ratio_clipped`, etc.). **Important**: the ML ranker is trained on the deterministic rules' own output labels (`predicted_break_type`), so it is strictly an analyst triage/ranking aid and **does not add independent validation evidence**.
 
-### 6.3 Actual Measured Results (`TRACE-DEMO-50K`: 49,968 Blotter / 50,177 GL Rows)
+### 6.3 Actual Measured Results (`TRACE-DEMO-50K` vs. Blind Seed `TRACE-BLIND-50K`)
 
-#### Match Cascade Breakdown
+#### Match Cascade Breakdown (`TRACE-DEMO-50K`: 49,968 Blotter / 50,163 GL Rows)
 | Pass | Blotter Trades | % of Blotter |
 | :--- | ---: | ---: |
-| `PASS_1_EXACT` | 48,636 | 97.334% |
-| `PASS_2_COMPOSITE` | 1,075 | 2.151% |
+| `PASS_1_EXACT` | 48,989 | 98.041% |
+| `PASS_2_COMPOSITE` | 590 | 1.181% |
 | `PASS_3_TOLERANCE` | 89 | 0.178% |
-| `PASS_4_FUZZY` | 0 | 0.000% |
+| `PASS_4_FUZZY` | 128 | 0.256% |
 | `PASS_5_AGGREGATION` | 76 | 0.152% |
-| `PASS_6_UNMATCHED` | 92 | 0.184% |
-| **Total Auto-Matched (Passes 1–5)** | **49,876** | **99.816%** |
+| `PASS_6_UNMATCHED` | 96 | 0.192% |
+| **Total Auto-Matched (Passes 1–5)** | **49,872** | **99.808%** |
 
-*Note on Pass 4 (`0.000%`)*: In the 50K synthetic dataset, clean rows generated with reference typos + counterparty punctuation variations still shared the exact `instrument_id` and `mtm_local`, so **Pass 2 Composite** resolved them deterministically before Pass 4 needed to run. Dedicated unit testing (`tests/test_normalize_match.py::test_all_six_matching_passes`) verifies Pass 4 RapidFuzz activation when both `instrument_id` and `amount_local` also diverge.
+#### Primary vs. Out-of-Sample Blind Seed Summary (Frozen Thresholds)
+| Run | Blotter / GL Rows | Auto-Match Rate | Pass 4 Fuzzy | Injected Recall | FPR | Rules Accuracy | Tier 1 / Total Exceptions | Gross Variance (USD) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`TRACE-DEMO-50K` (`seed=42`)** | 49,968 / 50,163 | 99.808% | 128 (0.256%) | 100.0% | 0.0164% | 96.984% | 61 / 1,102 (5.5%) | $385,863,103.13 |
+| **`TRACE-BLIND-50K` (`seed=137`)** | 49,973 / 50,135 | 99.824% | 90 (0.180%) | 100.0% | 0.0204% | 95.029% | 40 / 1,056 (3.8%) | $534,897,917.86 |
 
-#### Detection & Classification Metrics (`1,094` Injected Ground-Truth Breaks)
-- **Break Detection Recall**: **100.00%** (`1,094 / 1,094` injected breaks surfaced as exceptions)
-- **False Positive Rate**: **0.00%** (`0` clean trades falsely flagged)
-- **Deterministic Rules Accuracy**: **96.527%** (`1,056 / 1,094`)
-- **Advisory ML Ranker CV Accuracy**: **96.435%**
-- **Materiality Tier Distribution**: `TIER_1 = 247`, `TIER_2 = 6`, `TIER_3 = 330`, `TIER_4 = 511` (`$21,533,886,517.96` gross variance driven 98.4% by 58 `FAT_FINGER` multipliers)
+*Materiality Tier Distribution (`TRACE-DEMO-50K`)*: `TIER_1 = 61` (`$330.72M`), `TIER_2 = 117` (`$48.16M`), `TIER_3 = 386` (`$6.93M`), `TIER_4 = 538` (`$58.9K`, auto-cleared with 5% QA sampling); `563` escalated vs. `538` auto-resolved (`1` active open).
 
-#### Per-Class Precision, Recall & Confusion Matrix
+#### Per-Class Precision, Recall & F1 (`TRACE-DEMO-50K`, `1,094` Injected Breaks)
 | Break Type | Precision | Recall | F1 Score | Support |
 | :--- | ---: | ---: | ---: | ---: |
 | `AMEND_CANCEL_REBOOK` | 1.0000 | 1.0000 | 1.0000 | 89 |
@@ -197,14 +196,17 @@ A 5-fold out-of-fold cross-validated `HistGradientBoostingClassifier` trained on
 | `MISSING_BOOKING` | 1.0000 | 1.0000 | 1.0000 | 124 |
 | `SIGN_ERROR` | 1.0000 | 1.0000 | 1.0000 | 67 |
 | `TIMING_CUTOFF` | 1.0000 | 1.0000 | 1.0000 | 162 |
-| `ROUNDING_PRECISION` | 0.9459 | 0.6731 | 0.7865 | 104 |
-| `STALE_PRICE` | 0.6822 | 0.9481 | 0.7935 | 77 |
+| `ROUNDING_PRECISION` | 0.9383 | 0.7308 | 0.8216 | 104 |
+| `STALE_PRICE` | 0.7200 | 0.9351 | 0.8136 | 77 |
 
-#### Honest Discussion of Classifier Weak Spots
-Out of 1,094 injected breaks, all **38 misclassifications** occur strictly along the `ROUNDING_PRECISION` vs `STALE_PRICE` boundary:
-- **34 `ROUNDING_PRECISION` breaks** had local dollar differences between `$50.01` and `$85.00`, exceeding the `$50.00` rounding ceiling in Rule 11 and therefore defaulting conservatively to `STALE_PRICE` for deeper analyst inspection.
-- **4 `STALE_PRICE` breaks** occurred on low-volatility days where `|price - prev_close_price|` produced a local difference under `$50.00` that missed the `0.3%` stale-price band, causing Rule 11 to label them `ROUNDING_PRECISION`.
-- **Control Mitigation**: Because both labels still carry the exact USD variance and materiality tier, no `TIER_1`–`TIER_3` break is suppressed; improving precision here in production requires joining tick-level vendor price timestamps (`bloomberg_px_timestamp` vs `eod_snap_time`).
+#### Honest Discussion of Classifier Weak Spots & Compound Breaks
+1. **`ROUNDING_PRECISION` vs. `STALE_PRICE` Boundary (`33` misclassifications out of `1,094`)**:
+   - **28 `ROUNDING_PRECISION` breaks** had local dollar differences where subtle price ratios fell near the `0.3%` stale-price band or exceeded `$50.00`, defaulting conservatively to `STALE_PRICE` for deeper analyst inspection.
+   - **5 `STALE_PRICE` breaks** occurred on low-volatility days where `|price - prev_close_price|` produced a local difference under `$50.00`, causing Rule 11 to label them `ROUNDING_PRECISION`.
+   - **Control Mitigation**: Because both labels still carry the exact USD variance and materiality tier, no `TIER_1`–`TIER_3` break is suppressed; improving precision here in production requires joining tick-level vendor price timestamps (`bloomberg_px_timestamp` vs `eod_snap_time`).
+2. **Compound Breaks (`tests/test_variance_classify.py::test_compound_breaks_behavior`)**:
+   - When a trade has both a `T+1` timing shift and a `$25` local rounding difference (`loc_diff > 0.05`), the cascade prioritizes `ROUNDING_PRECISION` so timing never masks a monetary error; when `MAPPING_ERROR` co-occurs with `FX_RATE_MISMATCH`, `MAPPING_ERROR` takes precedence to protect regulatory reporting schedules.
+   - However, when a `T+1` timing shift co-occurs with an `FX_RATE_MISMATCH` (`loc_diff == 0`), the single-label cascade outputs `TIMING_CUTOFF` first; supporting true multi-label break tags is a planned future improvement.
 
 ---
 
