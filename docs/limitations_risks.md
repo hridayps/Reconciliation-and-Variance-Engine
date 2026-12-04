@@ -3,7 +3,7 @@
 ## 1. Honest Project Limitations
 1. **Synthetic Trade & GL Data**: All Front-Office blotter and General Ledger transactions are synthetically generated. Real institutional feeds exhibit greater heterogeneity (partial cancellations, corporate actions, multi-leg structured payoffs, back-dated manual journals, and inconsistent free-text descriptions).
 2. **Simplified FX & Valuation Policy**: TRACE applies a single daily `ECB_EOD` USD translation curve per trade/posting date (`config/fx_policy.yaml`). Production Product Control desks track intraday curve snapshots, bid/ask spreads, and funding/CVA adjustments.
-3. **Alteryx Artifact**: `alteryx/trade_to_ledger_recon.yxmd` is provided as a valid XML workflow specification and SVG architecture diagram; it requires a licensed Alteryx Designer Desktop installation for interactive canvas execution.
+3. **Alteryx Design Specification**: `alteryx/trade_to_ledger_recon.yxmd` and `alteryx/workflow_diagram.svg` are provided as a design specification mapping TRACE to Alteryx Designer tools; they were **not executed in Alteryx Designer Desktop** (execution requires a licensed Designer installation).
 4. **Module B Public-Data Scope**: The internal-vs-external SEC tie-out compares synthetic trading/loan sub-books against public bank XBRL figures purely as an educational reconciliation exercise.
 
 ## 2. Residual Operational Risks & Mitigations

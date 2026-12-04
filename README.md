@@ -125,7 +125,7 @@ docker run --rm -p 8501:8501 trace-recon:1.0.0
 | [`config/`](config/) | `materiality.yaml` (per-asset-class tiers), `fx_policy.yaml`, `sla.yaml` |
 | [`app/streamlit_app.py`](app/streamlit_app.py) | 6-tab Interactive Controller Workstation (KPIs, cascade funnel, confusion matrix, governed state transitions, SEC waterfall, lineage) |
 | [`sql/duckdb/`](sql/duckdb/) & [`sql/postgres/`](sql/postgres/) | Production-equivalent analytical SQL for DQ checks, tiered matching, and materiality aging |
-| [`alteryx/`](alteryx/) | Alteryx Designer `.yxmd` workflow specification, visual SVG canvas diagram, and tool mapping |
+| [`alteryx/`](alteryx/) | Design specification mapping TRACE to Alteryx Designer tools (`.yxmd` XML + SVG diagram; not executed in Designer) |
 | [`scripts/`](scripts/) & [`notebooks/`](notebooks/) | One-command 50K demo runner (`run_demo.py`), 3M-row DuckDB + Polars scale benchmark (`benchmark_scale.py`), and executed break-pattern analysis notebook |
 | [`docs/`](docs/) | MkDocs Material suite: [Executive Summary](docs/executive_summary.md), [Methodology Paper](docs/methodology.md), [SOP](docs/sop.md), [RCSA Control Matrix](docs/control_matrix.md), [Data Dictionary](docs/data_dictionary.md), [UAT Plan & Log](docs/uat_plan.md), [2-Min Demo & Lessons Learned](docs/demo_walkthrough.md), [Tableau Guide](docs/tableau_guide.md) |
 | [`tests/`](tests/) | 14 automated `pytest` + `Hypothesis` tests (manifest check, conservation invariant, golden regression, reporting/Excel/DuckDB SQL, idempotency/replay, tamper detection, SEC tie-out) |

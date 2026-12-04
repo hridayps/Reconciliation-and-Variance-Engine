@@ -147,7 +147,7 @@
   <Properties>
     <MetaInfo>
       <Name>TRACE Core Trade-to-Ledger Reconciliation Workflow</Name>
-      <Description>Rebuilds the core TRACE ingestion, normalization, exact join, variance, and materiality filter pipeline in Alteryx Designer.</Description>
+      <Description>Design specification mapping TRACE ingestion, normalization, exact join, variance, and materiality filter stages to Alteryx Designer tools (not executed in Designer).</Description>
     </MetaInfo>
   </Properties>
 </AlteryxDocument>
