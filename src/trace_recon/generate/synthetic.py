@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from pathlib import Path
@@ -588,9 +589,14 @@ def generate_synthetic_feeds(
     gl_path = output_dir / "general_ledger_feed.parquet"
     truth_path = output_dir / "ground_truth_breaks.parquet"
 
-    blotter_df.to_parquet(blotter_path, index=False)
-    gl_df.to_parquet(gl_path, index=False)
-    truth_df.to_parquet(truth_path, index=False)
+    for df, target in (
+        (blotter_df, blotter_path),
+        (gl_df, gl_path),
+        (truth_df, truth_path),
+    ):
+        tmp_target = target.with_suffix(".parquet.tmp")
+        df.to_parquet(tmp_target, index=False)
+        os.replace(tmp_target, target)
 
     if write_csv:
         blotter_df.to_csv(output_dir / "front_office_blotter.csv", index=False)

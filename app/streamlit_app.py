@@ -44,15 +44,20 @@ st.caption(
     "Disclaimer: Trade & GL data is synthetic; Module B SEC tie-out is a public-data exercise."
 )
 
-if not latest_meta_path.exists():
-    with st.spinner("No local run found — executing initial 50,000-trade TRACE reconciliation demo..."):
+@st.cache_resource(show_spinner="Initializing 10,000-trade TRACE demonstration run...")
+def _ensure_demo_run() -> str:
+    if not latest_meta_path.exists():
         run_reconciliation_pipeline(
             as_of_date=date(2025, 12, 31),
-            n_trades=50_000,
+            n_trades=10_000,
             seed=42,
-            run_id="TRACE-DEMO-50K",
+            run_id="TRACE-DEMO-10K",
             cfg=cfg,
         )
+    return str(latest_meta_path)
+
+
+_ensure_demo_run()
 
 meta = json.loads(latest_meta_path.read_text(encoding="utf-8"))
 run_dir = outputs_dir / "runs" / meta["run_id"]
