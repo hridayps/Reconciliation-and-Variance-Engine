@@ -1,7 +1,7 @@
 # TRACE Methodology Paper: Architecture, Matching Logic, Materiality Rationale & Empirical Validation
 
 **Version**: 1.0.0  
-**Document Owner**: TRACE Control Engineering  
+**Document Owner**: Hriday Pratap Singh  
 **Scope**: Front-Office Trade Blotter to General Ledger Reconciliation, Exception Governance & External Reporting Tie-Out  
 **Asset Classes Covered**: Equities, Sovereign & Corporate Bonds, FX Forwards, Interest Rate & Credit Swaps, Corporate Loans  
 

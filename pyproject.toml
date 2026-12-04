@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [
-    {name = "TRACE Control Engineering"}
+    {name = "Hriday Pratap Singh"}
 ]
 dependencies = [
     "click>=8.1",

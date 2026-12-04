@@ -23,7 +23,6 @@ nav:
       - UAT Plan & Sign-Off Log: uat_plan.md
       - Issue & Change Log: issue_change_log.md
       - Limitations & Risks: limitations_risks.md
-  - BI & Interview Prep:
+  - BI & Walkthrough:
       - Tableau Public Build Guide: tableau_guide.md
       - 2-Min Demo & Lessons Learned: demo_walkthrough.md
-      - Risk Controller Interview Prep: interview_prep.md

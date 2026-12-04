@@ -8,11 +8,11 @@
 
 **TRACE** is an end-to-end **control-execution platform** built to mirror how institutional **Risk Controllers, Product Control, and Middle Office** teams validate trade-to-ledger completeness, investigate valuation variances, enforce SLA-driven exception governance, and tie internal risk feeds to external regulatory filings (`SEC 10-Q/10-K` XBRL). Rather than treating reconciliation as a flat two-CSV diff, TRACE enforces schema contracts, a 12-check Data-Quality Gate, single-policy FX normalization, a six-pass DuckDB/RapidFuzz matching cascade, asset-class materiality tiering, deterministic root-cause classification with an advisory ML ranker, four-eyes sign-off workflows, and a SHA-256 tamper-evident audit trail.
 
-> **Quick Links for Reviewers & Recruiters**  
+> **Quick Links**  
 > - **Live Interactive Dashboard (Streamlit Cloud)**: [Launch TRACE Controller Workstation](https://reconciliation-and-variance-engine-53an3kflwuuk8t4gqddfse.streamlit.app/)  
 > - **Executive Summary (1-Page Risk Manager Brief)**: [docs/executive_summary.md](docs/executive_summary.md)  
 > - **2-Minute Break-to-Resolution Walkthrough**: [docs/demo_walkthrough.md](docs/demo_walkthrough.md)  
-> - **Governance & Audit Suite**: [Methodology Paper](docs/methodology.md) · [SOP](docs/sop.md) · [RCSA Control Matrix](docs/control_matrix.md) · [UAT Plan & Log](docs/uat_plan.md) · [Interview Prep](docs/interview_prep.md)
+> - **Governance & Audit Suite**: [Methodology Paper](docs/methodology.md) · [SOP](docs/sop.md) · [RCSA Control Matrix](docs/control_matrix.md) · [UAT Plan & Log](docs/uat_plan.md)
 
 > **Honest Simulation Notice**: All Front-Office blotter and General Ledger datasets in this repository are **100% synthetic** (anchored to public FX, market price, US/UK holiday, and GLEIF LEI conventions). Module B SEC EDGAR tie-out uses public XBRL filing schemas as a public-data QA exercise and never implies access to confidential or employer data.
 
@@ -43,7 +43,7 @@
 
 ```mermaid
 flowchart LR
-    A["1. Seeded Generator<br/>(24M Multi-Asset + 11 Break Types)"] --> B["2. Ingestion & Contracts<br/>(Pandera + Quarantine + Control Totals)"]
+    A["1. Seeded Generator<br/>(24-month Multi-Asset + 11 Break Types)"] --> B["2. Ingestion & Contracts<br/>(Pandera + Quarantine + Control Totals)"]
     B --> C["3. DQ Gate (DQ-001..012)<br/>(Halt on CRITICAL Fail)"]
     C --> D["4. Normalization<br/>(ECB_EOD FX Policy + US/UK Calendars)"]
     D --> E["5. Six-Pass Matching<br/>(DuckDB + RapidFuzz + Many-to-One)"]
@@ -127,8 +127,8 @@ docker run --rm -p 8501:8501 trace-recon:1.0.0
 | [`sql/duckdb/`](sql/duckdb/) & [`sql/postgres/`](sql/postgres/) | Production-equivalent analytical SQL for DQ checks, tiered matching, and materiality aging |
 | [`alteryx/`](alteryx/) | Alteryx Designer `.yxmd` workflow specification, visual SVG canvas diagram, and tool mapping |
 | [`scripts/`](scripts/) & [`notebooks/`](notebooks/) | One-command 50K demo runner (`run_demo.py`), 3M-row DuckDB + Polars scale benchmark (`benchmark_scale.py`), and executed break-pattern analysis notebook |
-| [`docs/`](docs/) | MkDocs Material suite: [Executive Summary](docs/executive_summary.md), [Methodology Paper](docs/methodology.md), [SOP](docs/sop.md), [RCSA Control Matrix](docs/control_matrix.md), [Data Dictionary](docs/data_dictionary.md), [UAT Plan & Log](docs/uat_plan.md), [2-Min Demo & Lessons Learned](docs/demo_walkthrough.md), [Tableau Guide](docs/tableau_guide.md), [Interview Prep](docs/interview_prep.md) |
-| [`tests/`](tests/) | 13 automated `pytest` + `Hypothesis` tests (conservation invariant, golden regression, reporting/Excel/DuckDB SQL, idempotency/replay, tamper detection, SEC tie-out) |
+| [`docs/`](docs/) | MkDocs Material suite: [Executive Summary](docs/executive_summary.md), [Methodology Paper](docs/methodology.md), [SOP](docs/sop.md), [RCSA Control Matrix](docs/control_matrix.md), [Data Dictionary](docs/data_dictionary.md), [UAT Plan & Log](docs/uat_plan.md), [2-Min Demo & Lessons Learned](docs/demo_walkthrough.md), [Tableau Guide](docs/tableau_guide.md) |
+| [`tests/`](tests/) | 14 automated `pytest` + `Hypothesis` tests (manifest check, conservation invariant, golden regression, reporting/Excel/DuckDB SQL, idempotency/replay, tamper detection, SEC tie-out) |
 
 ---
 
@@ -140,12 +140,3 @@ mypy src                                     # Strict type checking (33 source f
 pytest -v                                    # Unit, Hypothesis conservation, golden, reporting/SQL, replay, SEC tie-out
 mkdocs build --strict                        # Governance documentation build
 ```
-
----
-
-## Portfolio Resume Bullets (Actual Measured Figures)
-
-- Built **TRACE**, an automated trade-to-ledger reconciliation and control engine in Python/DuckDB benchmarking **3.00M combined rows in 1.10s** (`376.67 MB` RSS), with a six-pass matching cascade achieving **99.82% auto-match rate** across 50,000 multi-asset trades.
-- Designed an asset-class-calibrated materiality framework and deterministic rules-based root-cause classifier (plus advisory Gradient Boosting ranker), achieving **100% break detection recall** and **96.53% classification accuracy** against 1,094 labelled breaks.
-- Implemented a state-machine exception workflow enforcing SLA aging, auto-escalation, four-eyes closure sign-off (`>$10k`), and a **SHA-256 hash-chained audit trail** alongside formal SOP, RCSA control matrix, and UAT documentation.
-- Developed a **Module B SEC EDGAR XBRL tie-out** automating balance-sheet identity, asset footing, and QoQ Allowance for Credit Losses roll-forward QA checks (`4/4 PASS`) with BI-ready datasets for Tableau and Streamlit.
