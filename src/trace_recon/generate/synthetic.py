@@ -79,24 +79,24 @@ def _sha256_file(path: Path) -> str:
 
 
 def _mutate_ref_typo(ref: str, rng: np.random.Generator) -> str:
-    """Introduce a realistic 1-character typo or separator change for Pass 4 fuzzy testing."""
-    if len(ref) < 6:
-        return ref + "X"
-    pos = int(rng.integers(3, len(ref) - 1))
-    chars = list(ref)
-    if chars[pos] == "-":
-        chars[pos] = "_"
-    elif chars[pos].isdigit():
-        chars[pos] = str((int(chars[pos]) + 1) % 10)
-    else:
-        chars[pos] = "0" if chars[pos] == "O" else "X"
+    """Introduce a unique, realistic separator/transposition typo for Pass 4 fuzzy testing."""
+    del rng
+    chars = list(ref.replace("-", "_", 1))
+    if len(chars) >= 2 and chars[-1] != chars[-2]:
+        chars[-1], chars[-2] = chars[-2], chars[-1]
     return "".join(chars)
 
 
 def _mutate_cpty_name(name: str) -> str:
-    """Introduce realistic counterparty naming formatting variations."""
+    """Introduce realistic counterparty naming formatting & abbreviation variations."""
     return (
-        name.replace("INC", "INC.")
+        name.replace("INSTITUTIONAL", "INSTL")
+        .replace("INTERNATIONAL", "INTL")
+        .replace("MANAGEMENT", "MGMT")
+        .replace("SECURITIES", "SEC")
+        .replace("BANK", "BK")
+        .replace("GROUP", "GRP")
+        .replace("INC", "INC.")
         .replace("NA", "N.A.")
         .replace("LLC", "L.L.C.")
         .replace("PLC", "P.L.C.")
@@ -197,11 +197,11 @@ def generate_synthetic_feeds(
         BreakType.NONE.value,
     )
 
-    # Clean-trade realistic matching variation flags (exercise Pass 2 composite & Pass 4 fuzzy)
+    # Clean-trade realistic matching variation flags (exercise Pass 2 composite & ~0.25% Pass 4 fuzzy)
     clean_mask = ~is_break_arr
     clean_variant_roll = rng.random(size=n_trades)
     is_composite_clean = clean_mask & (clean_variant_roll < 0.012)
-    is_fuzzy_clean = clean_mask & (clean_variant_roll >= 0.012) & (clean_variant_roll < 0.022)
+    is_fuzzy_clean = clean_mask & (clean_variant_roll >= 0.012) & (clean_variant_roll < 0.0145)
 
     blotter_rows: list[dict[str, Any]] = []
     gl_rows: list[dict[str, Any]] = []
@@ -463,6 +463,7 @@ def generate_synthetic_feeds(
         gl_le = le
         gl_ref = trade_id
         gl_cpty = c_name
+        gl_inst = inst_id
         notes = ""
 
         if b_type == BreakType.TIMING_CUTOFF.value:
@@ -510,6 +511,7 @@ def generate_synthetic_feeds(
         elif is_fuzzy_clean[i]:
             gl_ref = _mutate_ref_typo(trade_id, rng)
             gl_cpty = _mutate_cpty_name(c_name)
+            gl_inst = ""
 
         gl_amt_usd = round(gl_amt_local * gl_fx_rate, 2)
         gl_id = f"GL-{gl_post_date.strftime('%Y%m%d')}-{gl_seq:08d}"
@@ -530,7 +532,7 @@ def generate_synthetic_feeds(
                 "feed_timestamp": feed_ts,
                 "batch_id": batch_id,
                 "counterparty_name": gl_cpty,
-                "instrument_id": inst_id,
+                "instrument_id": gl_inst,
             }
         )
 
