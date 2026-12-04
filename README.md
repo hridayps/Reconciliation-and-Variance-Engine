@@ -22,12 +22,12 @@
 
 | Metric | Measured Result | Scope / Evidence |
 | :--- | :--- | :--- |
-| **Multi-Million Row Scale** | **3,002,809 rows in 1.095s** (`376.67 MB` RSS) | `scripts/benchmark_scale.py` (`1,499,079` blotter + `1,503,730` GL rows in DuckDB) |
+| **Pass 1 Join & Full Pipeline Scale** | **Pass 1 exact-match join on 3.00M rows: 1.52s** (DuckDB) / **0.85s** (Polars); **Full 9-stage pipeline (200K trades): 31.75s** | `scripts/benchmark_scale.py` (`3,002,809` Pass-1 rows; `400,412` full-pipeline rows; `2,513 MB` OS `peak_wset`) |
 | **Six-Pass Auto-Match Rate** | **99.82%** (`97.33%` Pass 1 Exact; `49,006` clean auto-cleared) | `TRACE-DEMO-50K` (`49,968` blotter / `50,177` GL rows, 24-month history) |
-| **Break Detection & Rules Precision** | **100.0% Recall**, **0.0% FPR**, **96.53% Rules Accuracy** | Validated against `1,094` hidden ground-truth breaks across 11 break types |
+| **Break Detection & Rules Precision** | **100.0% recall on injected breaks (synthetic data designed alongside the rules)**, **0.0% FPR**, **96.53% Rules Accuracy** | Validated against `1,094` hidden ground-truth breaks across 11 break types |
 | **Control & Governance Coverage** | **12/12 DQ Checks**, **4/4 SEC QA Checks**, **SHA-256 Audit Chain** | Automated halt on `CRITICAL` DQ fails; four-eyes closure `>$10,000` |
 
-*Simulated Operations Impact (clearly labelled simulation): Auto-clearing `49,006` clean matched trades out of `49,968` (`98.07%`) isolates controller review to `1,094` actionable exceptions — representing ~**4,900 analyst-hours** of manual line-by-line review avoided at an illustrative 6 minutes per ticket over a 24-month cycle.*
+*Scope Note: Auto-clearing `49,006` clean matched trades out of `49,968` (`98.07%`) isolates controller review to `1,094` actionable exceptions; the matching rules and synthetic break generator were developed together, so injected-break recall does not substitute for validation on real external feeds.*
 
 ---
 

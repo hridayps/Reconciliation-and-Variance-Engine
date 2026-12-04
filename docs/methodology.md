@@ -225,11 +225,10 @@ Every lifecycle event (`CREATED`, `AUTO_ESCALATED`, `TRANSITION`) appends a cano
 ### 7.3 Orchestration, Backfill, Replay & Scale Benchmark (`scripts/benchmark_scale.py`)
 - **Lineage & Replay**: Each run persists `config_hash`, `data_version` (blotter + GL SHA-256 hashes), `code_version`, and `seed` into `outputs/trace_runs.duckdb` (`run_history`) and `run_summary.json`. `trace replay <run_id>` re-executes the pipeline and asserts deterministic equality.
 - **Historical Backfill**: `trace backfill --start-date ... --end-date ... --freq ME` executes point-in-time historical snapshots (`as_of_cutoff=True`) across scheduled dates.
-- **Measured Multi-Million-Row Scale Benchmark (`scripts/benchmark_scale.py`)**:
-  - **Dataset Size**: `1,500,000` trades (`1,499,079` blotter rows + `1,503,730` GL rows = **3,002,809 combined rows**).
-  - **Measured Generation Runtime**: `87.938 seconds`.
-  - **Measured DuckDB Reconciliation Runtime**: **1.095 seconds** (`1,459,609` Pass 1 matches, `13,715` breaks flagged).
-  - **Measured Peak Process Memory**: **376.67 MB RSS**.
+- **Measured Scale & Full-Pipeline Benchmark (`scripts/benchmark_scale.py`)**:
+  - **Pass 1 Exact-Match Join (`3,002,809` combined rows)**: `1,499,079` blotter rows + `1,503,730` GL rows joined in **1.517s** (DuckDB) and **0.847s** (Polars lazy scan), matching `1,459,609` trades and flagging `13,715` breaks.
+  - **Full 9-Stage End-to-End Pipeline (`200,000` trades / `400,412` combined rows)**: **31.753s** across ingestion, DQ gate, normalization, 6-pass matching, variance/materiality, rules+ML classification, exception register, audit trail, Excel/HTML packs, and Module B.
+  - **Measured Memory**: `2,513.16 MB` OS `peak_wset` (`796.43 MB` end RSS) across the combined generator + DuckDB/Polars + 200K pipeline benchmark process.
 
 ---
 
