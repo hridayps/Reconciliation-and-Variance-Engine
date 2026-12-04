@@ -125,7 +125,7 @@ def test_module_b_sec_tieout(trace_cfg: TraceConfig) -> None:
     assert len(rep.quarterly_df) == 4
     assert (rep.qa_checks_df["status"] == "PASS").all()
     assert len(rep.qoq_bridge_df) == 5
-    assert "Public-Data Caveat" in rep.commentary
+    assert "Scale Sanity Check Caveat" in rep.commentary
 
 
 def test_backfill_historical_runs(tmp_path: Path, trace_cfg: TraceConfig) -> None:

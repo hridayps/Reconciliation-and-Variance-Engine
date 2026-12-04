@@ -1,7 +1,8 @@
-"""SEC EDGAR XBRL companyfacts client, automated QA checks, synthetic-vs-reported recon, and QoQ bridge.
+"""SEC EDGAR XBRL companyfacts client, automated QA checks, scale sanity check, and QoQ ACL bridge.
 
-Disclaimer: Public-data simulation exercise only. Internal risk feed figures are 100% synthetic
-and never imply access to confidential or employer data.
+Disclaimer: Uses real public SEC EDGAR XBRL data (or a trimmed snapshot thereof with source URL
+and retrieval date). The synthetic-vs-SEC comparison is strictly a scale sanity check, not an
+internal-to-external reconciliation, and never implies access to confidential or employer data.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -17,20 +19,45 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_SEC_USER_AGENT = "TRACE-RiskControl-Portfolio/1.0 (academic-demo@example.com)"
+DEFAULT_SEC_USER_AGENT = "TRACE-RiskControl/1.0 (hridayps12@gmail.com)"
 
 # Candidate US-GAAP XBRL tags mapped to canonical line items (first matching tag wins)
 GAAP_TAG_MAP: dict[str, tuple[str, ...]] = {
     "total_assets": ("Assets",),
     "total_liabilities": ("Liabilities",),
-    "stockholders_equity": ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"),
+    "stockholders_equity": (
+        "StockholdersEquity",
+        "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+    ),
     "deposits": ("Deposits", "DepositsDomestic", "InterestBearingDepositsInBanks"),
-    "loans_net": ("LoansAndLeasesReceivableNetReportedAmount", "NotesReceivableNet"),
-    "allowance_credit_losses": ("LoansAndLeasesReceivableAllowance", "FinancingReceivableAllowanceForCreditLosses"),
-    "provision_credit_losses": ("ProvisionForLoanLossesExpensed", "ProvisionForLoanLeaseAndOtherLosses"),
-    "net_charge_offs": ("AllowanceForLoanAndLeaseLossesWriteOffsNet", "FinancingReceivableAllowanceForCreditLossesWriteOffs"),
-    "trading_assets": ("TradingAssets", "TradingSecurities"),
+    "loans_net": (
+        "FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss",
+        "LoansAndLeasesReceivableNetReportedAmount",
+        "NotesReceivableNet",
+    ),
+    "allowance_credit_losses": (
+        "FinancingReceivableAllowanceForCreditLossExcludingAccruedInterest",
+        "LoansAndLeasesReceivableAllowance",
+        "FinancingReceivableAllowanceForCreditLosses",
+    ),
+    "provision_credit_losses": (
+        "FinancingReceivableExcludingAccruedInterestCreditLossExpenseReversal",
+        "ProvisionForLoanLossesExpensed",
+        "ProvisionForLoanLeaseAndOtherLosses",
+    ),
+    "net_charge_offs": (
+        "FinancingReceivableExcludingAccruedInterestAllowanceForCreditLossWriteoffAfterRecovery",
+        "AllowanceForLoanAndLeaseLossesWriteOffsNet",
+        "FinancingReceivableAllowanceForCreditLossesWriteOffs",
+    ),
+    "trading_assets": (
+        "DebtSecuritiesAvailableForSaleAndHeldToMaturityAmortizedCostAfterAllowanceForCreditLoss",
+        "TradingAssets",
+        "TradingSecurities",
+    ),
 }
+
+_FLOW_FIELDS = {"provision_credit_losses", "net_charge_offs"}
 
 
 @dataclass
@@ -63,15 +90,24 @@ def load_sec_companyfacts(
     cik: str = "0000019617",
     live: bool = False,
 ) -> tuple[dict[str, Any], str]:
-    """Load SEC XBRL data either live from data.sec.gov or from the bundled public-schema fixture."""
+    """Load SEC XBRL data either live from data.sec.gov or from the saved SEC EDGAR snapshot."""
     if live:
         try:
             payload = fetch_sec_companyfacts(cik=cik)
             return payload, f"LIVE_SEC_EDGAR_API (CIK {str(cik).zfill(10)})"
         except Exception as exc:  # pragma: no cover - network optional
-            logger.warning("Live SEC EDGAR fetch failed (%s); falling back to fixture %s", exc, fixture_path)
+            logger.warning("Live SEC EDGAR fetch failed (%s); falling back to snapshot %s", exc, fixture_path)
     payload = json.loads(fixture_path.read_text(encoding="utf-8"))
-    return payload, f"PUBLIC_SCHEMA_FIXTURE ({fixture_path.name})"
+    retrieved = payload.get("retrieved_at", "unknown date")
+    return payload, f"SEC_EDGAR_SNAPSHOT ({fixture_path.name}, retrieved {retrieved})"
+
+
+def _duration_days(item: dict[str, Any]) -> int | None:
+    start_s = item.get("start")
+    end_s = item.get("end")
+    if not start_s or not end_s:
+        return None
+    return (date.fromisoformat(str(end_s)) - date.fromisoformat(str(start_s))).days
 
 
 def _extract_quarterly_series(payload: dict[str, Any], limit_periods: int = 4) -> pd.DataFrame:
@@ -84,27 +120,65 @@ def _extract_quarterly_series(payload: dict[str, Any], limit_periods: int = 4) -
             if not tag_obj:
                 continue
             usd_items = tag_obj.get("units", {}).get("USD", [])
-            # Filter 10-Q / 10-K point-in-time / quarterly records, keeping latest per period end
             filtered = [
                 item
                 for item in usd_items
                 if item.get("form") in ("10-Q", "10-K") and item.get("end")
             ]
-            # Sort by end desc, filed desc if present
-            filtered.sort(key=lambda x: (str(x.get("end", "")), str(x.get("filed", ""))), reverse=True)
-            seen_ends: set[str] = set()
-            for item in filtered:
-                end_dt = str(item["end"])
-                if end_dt in seen_ends:
-                    continue
-                seen_ends.add(end_dt)
-                rec = period_records.setdefault(
-                    end_dt,
-                    {"period_end": end_dt, "form": item.get("form"), "fp": item.get("fp"), "fy": item.get("fy")},
+            if not filtered:
+                continue
+
+            if canonical in _FLOW_FIELDS:
+                # Prefer standalone 3-month duration facts; fall back to differencing same-year YTD
+                by_end_qtr: dict[str, float] = {}
+                by_end_ytd: dict[str, tuple[str, float]] = {}
+                sorted_items = sorted(
+                    filtered,
+                    key=lambda x: (str(x.get("end", "")), str(x.get("filed", ""))),
+                    reverse=True,
                 )
-                rec[canonical] = float(item["val"])
-            if seen_ends:
-                break
+                for item in sorted_items:
+                    end_dt = str(item["end"])
+                    days = _duration_days(item)
+                    if days is not None and 70 <= days <= 105:
+                        by_end_qtr.setdefault(end_dt, float(item["val"]))
+                    elif item.get("start"):
+                        by_end_ytd.setdefault(end_dt, (str(item["start"]), float(item["val"])))
+
+                all_ends = sorted(set(by_end_qtr) | set(by_end_ytd))
+                ytd_map = dict(by_end_ytd)
+                for idx, end_dt in enumerate(all_ends):
+                    if end_dt in by_end_qtr:
+                        val = by_end_qtr[end_dt]
+                    else:
+                        start_dt, ytd_val = ytd_map[end_dt]
+                        # Subtract immediately preceding period sharing same YTD start date
+                        prev_ytd = 0.0
+                        if idx > 0:
+                            prev_end = all_ends[idx - 1]
+                            if prev_end in ytd_map and ytd_map[prev_end][0] == start_dt:
+                                prev_ytd = ytd_map[prev_end][1]
+                        val = ytd_val - prev_ytd
+                    rec = period_records.setdefault(end_dt, {"period_end": end_dt})
+                    rec[canonical] = val
+                if all_ends:
+                    break
+            else:
+                # Point-in-time balance sheet facts: keep latest filed value per period_end
+                filtered.sort(key=lambda x: (str(x.get("end", "")), str(x.get("filed", ""))), reverse=True)
+                seen_ends: set[str] = set()
+                for item in filtered:
+                    end_dt = str(item["end"])
+                    if end_dt in seen_ends:
+                        continue
+                    seen_ends.add(end_dt)
+                    rec = period_records.setdefault(
+                        end_dt,
+                        {"period_end": end_dt, "form": item.get("form"), "fp": item.get("fp"), "fy": item.get("fy")},
+                    )
+                    rec[canonical] = float(item["val"])
+                if seen_ends:
+                    break
 
     df = pd.DataFrame(list(period_records.values()))
     if len(df) == 0:
@@ -150,7 +224,7 @@ def run_sec_qa_checks(q_df: pd.DataFrame) -> pd.DataFrame:
             "qa_check_id": "SEC-QA-002",
             "name": "Asset Composition & Subtotal Footing",
             "period_end": latest["period_end"],
-            "formula": "LoansNet + TradingAssets <= TotalAssets",
+            "formula": "LoansNet + DebtSecurities <= TotalAssets",
             "expected_usd": round(assets, 2),
             "actual_usd": round(loans_net + trading, 2),
             "variance_usd": round(assets - (loans_net + trading), 2),
@@ -237,10 +311,11 @@ def run_sec_tieout(
     qa_df = run_sec_qa_checks(q_df)
     bridge_df = build_qoq_bridge(q_df)
 
-    # Synthetic risk feed vs externally reported reconciliation (clearly labelled public-data exercise)
+    # Scale sanity check: synthetic sub-book vs public SEC balance sheet (not a true tie-out)
     latest = q_df.iloc[-1]
-    ext_trading = float(latest.get("trading_assets", 0.0))
+    ext_securities = float(latest.get("trading_assets", 0.0))
     ext_loans = float(latest.get("loans_net", 0.0))
+    ext_assets = max(float(latest.get("total_assets", 0.0)), 1.0)
 
     if gl_norm_df is not None and len(gl_norm_df):
         acct_str = gl_norm_df["account_code_norm"].astype(str)
@@ -252,36 +327,36 @@ def run_sec_tieout(
 
     recon_rows = [
         {
-            "reporting_line": "Trading Assets (Equities + Bonds)",
+            "reporting_line": "Equities & Debt Securities (Synthetic Sub-Book vs. SEC Debt Securities)",
             "synthetic_internal_usd": round(syn_trading, 2),
-            "externally_reported_usd": round(ext_trading, 2),
-            "variance_usd": round(syn_trading - ext_trading, 2),
-            "exercise_note": "Public-data simulation: synthetic sub-book vs firm-wide SEC 10-Q Trading Assets",
+            "externally_reported_usd": round(ext_securities, 2),
+            "synthetic_pct_of_sec": round(100.0 * abs(syn_trading) / max(ext_securities, 1.0), 4),
+            "exercise_note": "Scale sanity check only: 50K-trade synthetic slice vs firm-wide SEC 10-Q AFS/HTM securities",
         },
         {
             "reporting_line": "Corporate & Commercial Loans (Net)",
             "synthetic_internal_usd": round(syn_loans, 2),
             "externally_reported_usd": round(ext_loans, 2),
-            "variance_usd": round(syn_loans - ext_loans, 2),
-            "exercise_note": "Public-data simulation: synthetic loan desk slice vs firm-wide SEC 10-Q Loans",
+            "synthetic_pct_of_sec": round(100.0 * abs(syn_loans) / max(ext_loans, 1.0), 4),
+            "exercise_note": "Scale sanity check only: synthetic loan desk slice vs firm-wide SEC 10-Q Loans",
         },
         {
-            "reporting_line": "Derivative Receivables (FX & IR Swaps)",
+            "reporting_line": "Synthetic Derivatives vs. Total Assets Benchmark",
             "synthetic_internal_usd": round(syn_deriv, 2),
-            "externally_reported_usd": round(float(latest.get("total_assets", 0.0)) * 0.015, 2),
-            "variance_usd": round(syn_deriv - float(latest.get("total_assets", 0.0)) * 0.015, 2),
-            "exercise_note": "Public-data simulation: synthetic derivative MTM vs estimated 1.5% asset benchmark",
+            "externally_reported_usd": round(ext_assets, 2),
+            "synthetic_pct_of_sec": round(100.0 * abs(syn_deriv) / ext_assets, 4),
+            "exercise_note": "Scale sanity check only: verifies synthetic book order-of-magnitude (<5% of consolidated assets)",
         },
     ]
     recon_df = pd.DataFrame(recon_rows)
 
     pass_cnt = int((qa_df["status"] == "PASS").sum()) if len(qa_df) else 0
     commentary = (
-        f"MODULE B EXTERNAL REPORTING TIE-OUT ({entity_name} | Source: {mode})\n"
+        f"MODULE B EXTERNAL REPORTING QA ({entity_name} | Source: {mode})\n"
         f"- Automated QA Coverage: {pass_cnt}/{len(qa_df)} checks PASSED for period ending {latest['period_end']}.\n"
         f"- Balance Sheet Proof: Assets (${float(latest['total_assets'])/1e12:.3f}T) tie to Liabilities + Equity.\n"
-        f"- Public-Data Caveat: The 'Internal Synthetic Feed vs. SEC Reported' comparison is a structural "
-        "demonstration exercise comparing TRACE's synthetic trading/loan slice against public SEC filings; "
+        f"- Scale Sanity Check Caveat: Comparing a synthetic 50K-trade book against a ~${float(latest['total_assets'])/1e12:.1f}T "
+        "consolidated bank balance sheet is strictly a scale sanity check (not an internal-to-external reconciliation); "
         "no internal or confidential bank figures are used."
     )
 

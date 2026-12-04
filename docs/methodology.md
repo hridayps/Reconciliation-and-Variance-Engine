@@ -232,18 +232,18 @@ Every lifecycle event (`CREATED`, `AUTO_ESCALATED`, `TRANSITION`) appends a cano
 
 ---
 
-## 8. Module B: External Regulatory Tie-Out (SEC EDGAR XBRL)
+## 8. Module B: External Regulatory QA & Scale Sanity Check (SEC EDGAR XBRL)
 
-To demonstrate end-to-end financial reporting controls (`SEC 10-Q/10-K` and `CCAR` alignment), `src/trace_recon/external/sec_tieout.py` ingests quarterly US-GAAP XBRL `companyfacts` data (live from `data.sec.gov` or via bundled public-schema fixture `tests/fixtures/sec_jpm_sample.json`) and executes four automated QA checks:
+To demonstrate end-to-end financial reporting controls (`SEC 10-Q/10-K` and `CCAR` alignment), `src/trace_recon/external/sec_tieout.py` ingests quarterly US-GAAP XBRL `companyfacts` data for JPMorgan Chase & Co. (`CIK 0000019617`) live from `https://data.sec.gov/api/xbrl/companyfacts/CIK0000019617.json` (or from the trimmed snapshot `tests/fixtures/sec_jpm_sample.json` retrieved `2026-12-04`) and executes four automated QA checks:
 
-| Check ID | Control Name | Formula Verified | Measured Result |
+| Check ID | Control Name | Formula Verified | Measured Result (`2026-09-30` 10-Q) |
 | :--- | :--- | :--- | :--- |
-| `SEC-QA-001` | Balance Sheet Identity | `Assets == Liabilities + StockholdersEquity` (`$4.2104T`) | **PASS** (`$0.00` variance) |
-| `SEC-QA-002` | Asset Composition Footing | `LoansNet + TradingAssets <= TotalAssets` (`$2.0977T <= $4.2104T`) | **PASS** |
-| `SEC-QA-003` | QoQ ACL Roll-Forward | `Opening_ACL ($25.12B) + Provision ($2.81B) - NCO ($2.42B) == Closing_ACL ($25.51B)` | **PASS** (`$0.00` variance) |
-| `SEC-QA-004` | Coverage & Funding Ratios | `0.5% <= ACL/GrossLoans (1.794%) <= 5.0%` AND `0.30 <= Loans/Deposits (0.561) <= 1.20` | **PASS** |
+| `SEC-QA-001` | Balance Sheet Identity | `Assets == Liabilities + StockholdersEquity` (`$5.092T`) | **PASS** (`$0.00` variance) |
+| `SEC-QA-002` | Asset Composition Footing | `LoansNet + DebtSecurities <= TotalAssets` (`$2.393T <= $5.092T`) | **PASS** |
+| `SEC-QA-003` | QoQ ACL Roll-Forward | `Opening_ACL ($26.152B) + Provision ($2.327B) - NCO ($2.204B) == Closing_ACL ($26.272B)` | **PASS** (`-$3.0M` FX/other) |
+| `SEC-QA-004` | Coverage & Funding Ratios | `0.5% <= ACL/GrossLoans (1.658%) <= 5.0%` AND `0.30 <= Loans/Deposits (0.560) <= 1.20` | **PASS** |
 
-Module B also computes a 5-step **Quarter-over-Quarter Allowance for Credit Losses (ACL) Waterfall Bridge** and a clearly labelled **Synthetic Internal Feed vs. Externally Reported Reconciliation** table exported to `outputs/bi/` for Tableau and Streamlit.
+Module B also computes a 5-step **Quarter-over-Quarter Allowance for Credit Losses (ACL) Waterfall Bridge** and a clearly labelled **Synthetic Book vs. Public SEC Filing Scale Sanity Check** (comparing synthetic sub-book order of magnitude against consolidated filing balances, not claiming an accounting tie-out) exported to `outputs/bi/` for Tableau and Streamlit.
 
 ---
 

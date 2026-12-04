@@ -202,15 +202,15 @@ with tabs[3]:
                     st.error(f"Control Blocked Transition: {err}")
 
 with tabs[4]:
-    st.subheader("Module B: SEC EDGAR XBRL External-Reporting Tie-Out (Public-Data Exercise)")
+    st.subheader("Module B: SEC EDGAR XBRL External-Reporting QA & Scale Sanity Check")
     bi_dir = outputs_dir / "bi"
     sec_qa = pd.read_csv(bi_dir / "sec_qa_checks.csv") if (bi_dir / "sec_qa_checks.csv").exists() else pd.DataFrame()
     sec_recon = pd.read_csv(bi_dir / "sec_internal_vs_external.csv") if (bi_dir / "sec_internal_vs_external.csv").exists() else pd.DataFrame()
     sec_bridge = pd.read_csv(bi_dir / "sec_qoq_bridge.csv") if (bi_dir / "sec_qoq_bridge.csv").exists() else pd.DataFrame()
 
-    st.markdown("**Automated Financial Reporting QA Checks**")
+    st.markdown("**Automated Financial Reporting QA Checks (SEC EDGAR XBRL)**")
     st.dataframe(sec_qa, use_container_width=True)
-    st.markdown("**Synthetic Risk Feed vs. Externally Reported (Public-Data Simulation)**")
+    st.markdown("**Synthetic Book vs. Public SEC Filing Scale Sanity Check (Not an Accounting Tie-Out)**")
     st.dataframe(sec_recon, use_container_width=True)
 
     if len(sec_bridge):
