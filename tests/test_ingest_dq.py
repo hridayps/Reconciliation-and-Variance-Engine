@@ -7,7 +7,10 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
+from trace_recon.config import TraceConfig
+from trace_recon.flows import run_reconciliation_pipeline
 from trace_recon.generate import generate_synthetic_feeds
 from trace_recon.ingest import ingest_feeds
 from trace_recon.quality import run_dq_gate
@@ -80,3 +83,53 @@ def test_dq_gate_passes_clean_feed_and_halts_on_critical_duplicate(tmp_path: Pat
     assert dq_fail.halted is True
     assert any("DQ-004" in r for r in dq_fail.halt_reasons)
     assert json.loads(summary.manifest_path.read_text(encoding="utf-8"))["seed"] == 11
+
+
+def test_manifest_regenerates_when_n_trades_or_seed_changes(tmp_path: Path, trace_cfg: TraceConfig) -> None:
+    d_dir = tmp_path / "data"
+    o_dir = tmp_path / "out"
+
+    r1 = run_reconciliation_pipeline(
+        data_dir=d_dir,
+        outputs_dir=o_dir,
+        as_of_date=date(2025, 12, 31),
+        n_trades=1_000,
+        seed=42,
+        run_id="MANIFEST-1K",
+        enable_ml=False,
+        cfg=trace_cfg,
+    )
+    m1 = json.loads((d_dir / "feed_manifest.json").read_text(encoding="utf-8"))
+    assert m1["n_trades"] == 1_000
+    assert m1["seed"] == 42
+    assert m1["config_hash"] == trace_cfg.config_hash
+    assert 900 <= r1.metadata["blotter_rows"] <= 1_050
+
+    # Changing n_trades from 1,000 to 2,000 must regenerate feeds instead of reusing stale 1K data
+    r2 = run_reconciliation_pipeline(
+        data_dir=d_dir,
+        outputs_dir=o_dir,
+        as_of_date=date(2025, 12, 31),
+        n_trades=2_000,
+        seed=42,
+        run_id="MANIFEST-2K",
+        enable_ml=False,
+        cfg=trace_cfg,
+    )
+    m2 = json.loads((d_dir / "feed_manifest.json").read_text(encoding="utf-8"))
+    assert m2["n_trades"] == 2_000
+    assert r2.metadata["blotter_rows"] > r1.metadata["blotter_rows"] + 800
+
+    # With generate_if_missing=False, mismatched manifest parameters must raise ValueError
+    with pytest.raises(ValueError, match="Manifest mismatch"):
+        run_reconciliation_pipeline(
+            data_dir=d_dir,
+            outputs_dir=o_dir,
+            as_of_date=date(2025, 12, 31),
+            n_trades=1_000,
+            seed=99,
+            run_id="MANIFEST-BAD",
+            generate_if_missing=False,
+            enable_ml=False,
+            cfg=trace_cfg,
+        )

@@ -31,7 +31,13 @@ def generate(n_trades: int, seed: int, output_dir: Path | None, write_csv: bool)
     """Generate synthetic Front-Office blotter, GL feed, reference tables, and ground-truth breaks."""
     cfg = load_config()
     out = output_dir or (cfg.data_dir / "generated")
-    summary = generate_synthetic_feeds(output_dir=out, n_trades=n_trades, seed=seed, write_csv=write_csv)
+    summary = generate_synthetic_feeds(
+        output_dir=out,
+        n_trades=n_trades,
+        seed=seed,
+        write_csv=write_csv,
+        config_hash=cfg.config_hash,
+    )
     click.echo(json.dumps({
         "n_trades_generated": summary.n_trades_generated,
         "n_blotter_rows": summary.n_blotter_rows,

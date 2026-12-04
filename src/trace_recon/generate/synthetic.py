@@ -114,6 +114,7 @@ def generate_synthetic_feeds(
     peak_break_rate: float = 0.048,
     seed: int = 42,
     write_csv: bool = False,
+    config_hash: str | None = None,
 ) -> GenerationSummary:
     """Generate seeded Front-Office blotter, GL feed, reference tables, and ground-truth breaks."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -596,7 +597,9 @@ def generate_synthetic_feeds(
 
     manifest = {
         "generated_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
-        "seed": seed,
+        "n_trades": int(n_trades),
+        "seed": int(seed),
+        "config_hash": config_hash,
         "date_range": {"start": start_date.isoformat(), "end": end_date.isoformat()},
         "sources": {
             "front_office_blotter": {

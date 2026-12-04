@@ -111,6 +111,31 @@ def _persist_to_duckdb(
     con.close()
 
 
+def _manifest_matches(
+    manifest_path: Path,
+    n_trades: int,
+    seed: int,
+    config_hash: str,
+) -> tuple[bool, str]:
+    """Check whether feed_manifest.json matches the requested n_trades, seed, and config_hash."""
+    if not manifest_path.exists():
+        return False, f"Missing feed manifest at {manifest_path}"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return False, f"Unreadable feed manifest ({exc})"
+    m_trades = manifest.get("n_trades")
+    m_seed = manifest.get("seed")
+    m_cfg = manifest.get("config_hash")
+    if m_trades != n_trades or m_seed != seed or m_cfg != config_hash:
+        return (
+            False,
+            f"Manifest mismatch: found (n_trades={m_trades}, seed={m_seed}, config_hash={m_cfg}) "
+            f"but requested (n_trades={n_trades}, seed={seed}, config_hash={config_hash})",
+        )
+    return True, "Manifest matches requested parameters"
+
+
 def run_reconciliation_pipeline(
     data_dir: Path | None = None,
     outputs_dir: Path | None = None,
@@ -137,13 +162,21 @@ def run_reconciliation_pipeline(
     truth_path = d_dir / "ground_truth_breaks.parquet"
     manifest_path = d_dir / "feed_manifest.json"
 
-    if generate_if_missing and (not blotter_path.exists() or not gl_path.exists()):
-        generate_synthetic_feeds(
-            output_dir=d_dir,
-            ref_dir=ref_dir,
-            n_trades=n_trades,
-            seed=seed,
-        )
+    feeds_present = blotter_path.exists() and gl_path.exists()
+    manifest_ok, mismatch_reason = _manifest_matches(manifest_path, n_trades, seed, cfg.config_hash)
+    if generate_if_missing:
+        if not feeds_present or not manifest_ok:
+            generate_synthetic_feeds(
+                output_dir=d_dir,
+                ref_dir=ref_dir,
+                n_trades=n_trades,
+                seed=seed,
+                config_hash=cfg.config_hash,
+            )
+    elif not feeds_present:
+        raise FileNotFoundError(f"Missing feed files in {d_dir} with generate_if_missing=False")
+    elif not manifest_ok:
+        raise ValueError(f"Stale or mismatched feed dataset in {d_dir}: {mismatch_reason}")
 
     effective_as_of = as_of_date or date(2025, 12, 31)
     effective_run_id = run_id or f"TRACE-{effective_as_of.strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
@@ -250,6 +283,7 @@ def run_reconciliation_pipeline(
         "data_version": data_ver,
         "data_dir": str(d_dir),
         "outputs_dir": str(o_dir),
+        "n_trades": n_trades,
         "seed": seed,
         "as_of_cutoff": as_of_cutoff,
         "blotter_rows": len(blotter_df),
@@ -351,6 +385,7 @@ def replay_run(
         data_dir=resolved_data_dir,
         outputs_dir=o_dir,
         as_of_date=date.fromisoformat(prev_meta["as_of_date"]),
+        n_trades=int(prev_meta.get("n_trades", 25_000)),
         seed=int(prev_meta["seed"]),
         run_id=f"{run_id}-REPLAY",
         generate_if_missing=False,
@@ -383,12 +418,15 @@ def backfill_runs(
     cfg = cfg or load_config()
     d_dir = data_dir or (cfg.data_dir / "generated")
     o_dir = outputs_dir or cfg.outputs_dir
-    if not (d_dir / "front_office_blotter.parquet").exists():
+    feeds_present = (d_dir / "front_office_blotter.parquet").exists() and (d_dir / "general_ledger_feed.parquet").exists()
+    manifest_ok, _ = _manifest_matches(d_dir / "feed_manifest.json", n_trades, seed, cfg.config_hash)
+    if not feeds_present or not manifest_ok:
         generate_synthetic_feeds(
             output_dir=d_dir,
             ref_dir=d_dir / "reference",
             n_trades=n_trades,
             seed=seed,
+            config_hash=cfg.config_hash,
         )
 
     schedule = [ts.date() for ts in pd.date_range(start_date, end_date, freq=freq)]
