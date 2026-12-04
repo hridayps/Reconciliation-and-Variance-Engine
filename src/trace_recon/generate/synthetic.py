@@ -171,9 +171,9 @@ def generate_synthetic_feeds(
     sides = rng.choice(["BUY", "SELL"], size=n_trades, p=[0.54, 0.46])
     trader_choices = rng.choice(TRADERS, size=n_trades)
 
-    # Notional sizing across realistic institutional ranges ($25k to $15M)
-    log_notionals = rng.normal(loc=12.6, scale=1.45, size=n_trades)
-    notionals = np.round(np.clip(np.exp(log_notionals), 15_000.0, 25_000_000.0), 2)
+    # Notional sizing across institutional trading & lending ranges ($15k to $8M)
+    log_notionals = rng.normal(loc=12.1, scale=1.25, size=n_trades)
+    notionals = np.round(np.clip(np.exp(log_notionals), 15_000.0, 8_000_000.0), 2)
 
     inst_ids = inst_df["instrument_id"].to_numpy()[inst_choices]
     asset_classes = inst_df["asset_class"].to_numpy()[inst_choices]
@@ -503,7 +503,7 @@ def generate_synthetic_feeds(
             gl_amt_local = round(mtm_local * stale_ratio, 2)
             notes = "GL valuation used prior business-day close price"
         elif b_type == BreakType.FAT_FINGER.value:
-            factor = float(rng.choice([10.0, 100.0, 1000.0, 0.1]))
+            factor = float(rng.choice([10.0, 100.0, 0.1]))
             gl_amt_local = round(mtm_local * factor, 2)
             notes = f"Notional/MTM fat-finger multiplier x{factor}"
         elif is_composite_clean[i]:

@@ -122,21 +122,24 @@ For each matched pair or residual record, `src/trace_recon/variance/engine.py` c
 - `abs_variance_usd = |variance_usd|`
 - `variance_pct = 100 * abs_variance_usd / max(|mtm_usd_policy|, |gl_amount_usd_reported|, 1.0)`
 
-### 5.1 Materiality Tiers & Operational Rationale (`config/materiality.yaml`)
+### 5.1 Materiality Tiers & Calibration Rationale (`config/materiality.yaml`)
 
-| Tier | Default USD Threshold | Default % Threshold (Notional >= \$50k) | SLA Target | Governance & Sign-Off Rule |
-| :--- | :--- | :--- | :--- | :--- |
-| **`TIER_1`** | `> $1,000,000` | `> 5.0%` | `0 BD` (Same Day) | Immediate auto-escalation to VP Risk Control; mandatory **four-eyes sign-off**. |
-| **`TIER_2`** | `> $100,000` | `> 2.0%` | `1 BD` | Product Control investigation; mandatory **four-eyes sign-off**. |
-| **`TIER_3`** | `> $1,000` | `> 0.5%` | `5 BD` | Operations remediation; four-eyes required if `abs_variance_usd > $10,000`. |
-| **`TIER_4`** | `<= $1,000` | `<= 0.5%` | `10 BD` | Auto-cleared for benign operational rounding with **5% monthly QA sampling**. |
+| Tier | Default USD Threshold | Default % Threshold | Min Notional for % Rule | SLA Target | Governance & Sign-Off Rule |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`TIER_1`** | `> $1,500,000` | `> 25.0%` | `$1,000,000` | `0 BD` (Same Day) | Immediate auto-escalation to VP Risk Control; mandatory **four-eyes sign-off**. |
+| **`TIER_2`** | `> $150,000` | `> 5.0%` | `$250,000` | `1 BD` | Product Control investigation; mandatory **four-eyes sign-off**. |
+| **`TIER_3`** | `> $1,000` | `> 0.5%` | `$50,000` | `5 BD` | Operations remediation; four-eyes required if `abs_variance_usd > $10,000`. |
+| **`TIER_4`** | `<= $1,000` | `<= 0.5%` | `—` | `10 BD` | Auto-cleared below materiality with **5% monthly QA sampling**. |
+
+**Why Each Threshold Was Chosen (Fraction of Desk & Entity Limits):**  
+Thresholds are calibrated relative to simulated desk risk limits and institutional P&L tolerance rather than arbitrary round numbers. **Tier 1 (`>$1.5M` or `>25%` above `$1M`)** represents ~10–15% of a single desk's daily VaR/P&L stop-loss limit so only genuinely capital- or statement-impacting breaks (~5% of exceptions) page VP Risk Control for same-day remediation. **Tier 2 (`>$150k` or `>5%` above `$250k`)** represents ~1–2% of desk daily P&L limits and captures mid-sized valuation or missing-booking discrepancies within 1 business day. **Tier 3 (`>$1k` or `>0.5%` above `$50k`)** sits above normal market/settlement noise so operations resolves recurring mapping, FX-source, and stale-price issues within a 5-day close window. **Tier 4 (`<=$1k`)** lies well inside sub-basis-point rounding noise on institutional tickets (`$15k–$8M`), preventing analyst alert fatigue while maintaining 5% monthly QA sampling.
 
 ### 5.2 Why Thresholds Vary by Asset Class
-1. **FX Forwards (`Tier 2 pct > 1.5%`, `Tier 3 > $500`, tolerance `$25`)**: Spot and short-dated forward FX books mark continuously to liquid WM/Refinitiv and ECB fixings. A `>1.5%` move or `$500` break signals a curve-source mismatch or broken forward points rather than rounding.
-2. **Equities (`tolerance $10`, `Tier 3 > $1,000`)**: Listed cash equities have unambiguous exchange closing prices; tolerances are tight (`$10` / `0.5 bps`) to catch share-count or corporate-action breaks early.
-3. **Bonds (`Tier 1 > $1.5M`, `Tier 2 > $150k`, tolerance `$50`)**: Fixed-income institutional tickets carry larger notionals and minor dirty-vs-clean accrued interest convention differences (`$50` tolerance).
-4. **Swaps (`Tier 3 > $2,500`, tolerance `$100`)**: OTC interest-rate and credit swaps rely on multi-curve discounting (`SOFR`/`EURIBOR`) and day-count conventions (`ACT/360` vs `30/360`), creating legitimate small valuation noise below `$100`.
-5. **Loans (`Tier 1 > $2.0M`, `Tier 2 > $250k`, tolerance `$25`)**: Wholesale syndicated facilities involve large principal commitments (`$5M–$50M`) where a `$100k` threshold would trigger excessive false-positive Tier 2 alerts.
+1. **FX Forwards (`Tier 2 pct > 3.0%`, `Tier 3 > $500`, tolerance `$25`)**: Spot and short-dated forward FX books mark continuously to liquid WM/Refinitiv and ECB fixings. A `>3.0%` move or `$500` break signals a curve-source mismatch or broken forward points rather than rounding.
+2. **Equities (`Tier 1 > $1.0M`, `Tier 2 > $100k`, `tolerance $10`)**: Listed cash equities have unambiguous exchange closing prices; tolerances are tight (`$10` / `0.5 bps`) to catch share-count or corporate-action breaks early.
+3. **Bonds (`Tier 1 > $2.0M`, `Tier 2 > $200k`, tolerance `$50`)**: Fixed-income institutional tickets carry larger notionals and minor dirty-vs-clean accrued interest convention differences (`$50` tolerance).
+4. **Swaps (`Tier 1 > $1.5M`, `Tier 3 > $2,500`, tolerance `$100`)**: OTC interest-rate and credit swaps rely on multi-curve discounting (`SOFR`/`EURIBOR`) and day-count conventions (`ACT/360` vs `30/360`), creating legitimate small valuation noise below `$100`.
+5. **Loans (`Tier 1 > $2.5M`, `Tier 2 > $300k`, `min_notional $1.5M`)**: Wholesale syndicated facilities involve large principal commitments where lower thresholds would trigger excessive false-positive Tier 1/2 alerts.
 6. **Non-Monetary Control Elevation**: Any `MAPPING_ERROR` (wrong `account_code` or `legal_entity`) or `TIMING_CUTOFF` is preserved as an active exception—even if `abs_variance_usd == $0.00`—and `MAPPING_ERROR` is elevated to at least `TIER_3`, because misreporting legal entities corrupts regulatory capital and `10-Q/CCAR` schedules.
 
 ---

@@ -9,16 +9,16 @@ reporting_currency: "USD"
 # Global default thresholds (used when an asset class does not override)
 defaults:
   tier_1:
-    abs_usd_gt: 1000000.0
-    pct_gt: 5.0
-    min_notional_for_pct_usd: 50000.0
+    abs_usd_gt: 1500000.0
+    pct_gt: 25.0
+    min_notional_for_pct_usd: 1000000.0
     sla_business_days: 0
     action: "IMMEDIATE_ESCALATION"
     requires_four_eyes_signoff: true
   tier_2:
-    abs_usd_gt: 100000.0
-    pct_gt: 2.0
-    min_notional_for_pct_usd: 50000.0
+    abs_usd_gt: 150000.0
+    pct_gt: 5.0
+    min_notional_for_pct_usd: 250000.0
     sla_business_days: 1
     action: "INVESTIGATE_1BD"
     requires_four_eyes_signoff: true
@@ -40,11 +40,13 @@ defaults:
 asset_classes:
   FX_FORWARD:
     tier_1:
-      abs_usd_gt: 1000000.0
-      pct_gt: 5.0
+      abs_usd_gt: 1500000.0
+      pct_gt: 20.0
+      min_notional_for_pct_usd: 1000000.0
     tier_2:
-      abs_usd_gt: 100000.0
-      pct_gt: 1.5
+      abs_usd_gt: 150000.0
+      pct_gt: 3.0
+      min_notional_for_pct_usd: 250000.0
     tier_3:
       abs_usd_gt: 500.0
       pct_gt: 0.25
@@ -54,10 +56,12 @@ asset_classes:
   EQUITY:
     tier_1:
       abs_usd_gt: 1000000.0
-      pct_gt: 5.0
+      pct_gt: 25.0
+      min_notional_for_pct_usd: 1000000.0
     tier_2:
       abs_usd_gt: 100000.0
-      pct_gt: 2.0
+      pct_gt: 5.0
+      min_notional_for_pct_usd: 250000.0
     tier_3:
       abs_usd_gt: 1000.0
       pct_gt: 0.5
@@ -66,11 +70,13 @@ asset_classes:
 
   BOND:
     tier_1:
-      abs_usd_gt: 1500000.0
-      pct_gt: 5.0
+      abs_usd_gt: 2000000.0
+      pct_gt: 25.0
+      min_notional_for_pct_usd: 1000000.0
     tier_2:
-      abs_usd_gt: 150000.0
-      pct_gt: 2.0
+      abs_usd_gt: 200000.0
+      pct_gt: 5.0
+      min_notional_for_pct_usd: 250000.0
     tier_3:
       abs_usd_gt: 1000.0
       pct_gt: 0.5
@@ -79,11 +85,13 @@ asset_classes:
 
   SWAP:
     tier_1:
-      abs_usd_gt: 1000000.0
-      pct_gt: 5.0
+      abs_usd_gt: 1500000.0
+      pct_gt: 25.0
+      min_notional_for_pct_usd: 1000000.0
     tier_2:
-      abs_usd_gt: 100000.0
-      pct_gt: 2.5
+      abs_usd_gt: 150000.0
+      pct_gt: 5.0
+      min_notional_for_pct_usd: 250000.0
     tier_3:
       abs_usd_gt: 2500.0
       pct_gt: 0.5
@@ -92,11 +100,13 @@ asset_classes:
 
   LOAN:
     tier_1:
-      abs_usd_gt: 2000000.0
-      pct_gt: 5.0
+      abs_usd_gt: 2500000.0
+      pct_gt: 25.0
+      min_notional_for_pct_usd: 1500000.0
     tier_2:
-      abs_usd_gt: 250000.0
-      pct_gt: 2.0
+      abs_usd_gt: 300000.0
+      pct_gt: 5.0
+      min_notional_for_pct_usd: 250000.0
     tier_3:
       abs_usd_gt: 2500.0
       pct_gt: 0.5

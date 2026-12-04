@@ -150,12 +150,25 @@ def build_exception_register(
         bucket = _aging_bucket(aging, buckets_cfg)
         sla_breached = as_of_date > due_date
 
-        # Auto-clear immaterial Tier 4 rounding/noise vs active investigation/escalation
-        if tier == MaterialityTier.TIER_4.value and b_type in ("ROUNDING_PRECISION",):
+        # Auto-clear immaterial Tier 4 policy items and T+1-settled timing items;
+        # auto-escalate Tier 1 and overdue Tier 2/3 items only.
+        posting_dt_str = str(r.get("posting_date") or "")[:10]
+        timing_settled = (
+            b_type == "TIMING_CUTOFF"
+            and bool(posting_dt_str)
+            and posting_dt_str <= as_of_date.isoformat()
+        )
+        if tier == MaterialityTier.TIER_4.value:
             status = ExceptionStatus.RESOLVED.value
             res_notes = "Auto-cleared below materiality threshold (subject to 5% QA sampling)"
             approver = "AUTO_POLICY_ENGINE"
-        elif (auto_t1 and tier == MaterialityTier.TIER_1.value) or (auto_breach and sla_breached):
+        elif timing_settled and tier != MaterialityTier.TIER_1.value:
+            status = ExceptionStatus.RESOLVED.value
+            res_notes = f"Timing difference settled on GL posting date {posting_dt_str}"
+            approver = "AUTO_POLICY_ENGINE"
+        elif (auto_t1 and tier == MaterialityTier.TIER_1.value) or (
+            auto_breach and sla_breached and tier in (MaterialityTier.TIER_2.value, MaterialityTier.TIER_3.value)
+        ):
             status = ExceptionStatus.ESCALATED.value
             reason = "Tier 1 immediate escalation" if tier == MaterialityTier.TIER_1.value else "SLA due date breached"
             res_notes = f"Auto-escalated: {reason}"

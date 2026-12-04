@@ -83,7 +83,8 @@ def test_golden_dataset_regression(ref_dir: Path, trace_cfg: TraceConfig) -> Non
     assert by_tid["GOLD-FATFINGER-2"]["materiality_tier"] == "TIER_1"
     assert by_tid["GOLD-FATFINGER-2"]["abs_variance_usd"] == 1_350_000.0
     assert by_tid["GOLD-SIGN-3"]["predicted_break_type"] == "SIGN_ERROR"
-    assert by_tid["GOLD-SIGN-3"]["materiality_tier"] == "TIER_1"
+    # $160k variance on an $80k ticket triggers TIER_2 (> $100k), not TIER_1 (which requires > $1M or >= $1M ticket)
+    assert by_tid["GOLD-SIGN-3"]["materiality_tier"] == "TIER_2"
     assert by_tid["GOLD-SIGN-3"]["abs_variance_usd"] == 160_000.0
 
 

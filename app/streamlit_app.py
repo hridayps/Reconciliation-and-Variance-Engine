@@ -102,23 +102,43 @@ with tabs[0]:
     if len(exc_df):
         c1, c2 = st.columns(2)
         with c1:
-            by_tier = exc_df.groupby("materiality_tier", as_index=False)["abs_variance_usd"].sum()
+            by_tier = (
+                exc_df.groupby("materiality_tier", as_index=False)
+                .agg(
+                    abs_variance_usd=("abs_variance_usd", "sum"),
+                    exception_count=("exception_id", "count"),
+                )
+                .sort_values("materiality_tier")
+            )
+            by_tier["abs_var_plot"] = by_tier["abs_variance_usd"].clip(lower=1.0)
             fig_tier = px.bar(
                 by_tier,
                 x="materiality_tier",
-                y="abs_variance_usd",
-                title="Gross Variance (USD) by Materiality Tier",
+                y="abs_var_plot",
+                text="exception_count",
+                log_y=True,
+                title="Gross Variance (USD, Log Scale) & Count by Materiality Tier",
                 color="materiality_tier",
+                labels={"abs_var_plot": "Gross Variance USD (Log)", "exception_count": "Count"},
             )
+            fig_tier.update_traces(texttemplate="%{text:,} breaks", textposition="outside")
             st.plotly_chart(fig_tier, use_container_width=True)
         with c2:
-            by_entity = exc_df.groupby(["legal_entity", "asset_class"], as_index=False)["abs_variance_usd"].sum()
+            by_entity = (
+                exc_df.groupby(["legal_entity", "asset_class"], as_index=False)
+                .agg(
+                    abs_variance_usd=("abs_variance_usd", "sum"),
+                    exception_count=("exception_id", "count"),
+                )
+            )
             fig_ent = px.bar(
                 by_entity,
                 x="legal_entity",
-                y="abs_variance_usd",
+                y="exception_count",
                 color="asset_class",
-                title="Gross Variance by Legal Entity & Asset Class",
+                hover_data={"abs_variance_usd": ":,.2f"},
+                title="Exception Count by Legal Entity & Asset Class (Hover for USD)",
+                labels={"exception_count": "Exception Count"},
             )
             st.plotly_chart(fig_ent, use_container_width=True)
 
