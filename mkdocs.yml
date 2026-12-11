@@ -1,5 +1,5 @@
-site_name: TRACE — Trade-to-Ledger Reconciliation & Control Engine
-site_description: End-to-end Risk Control, Reconciliation, Governance, and SEC Reporting Tie-Out Platform
+site_name: TRACE — Trade-to-Ledger Reconciliation & Exception Control Engine
+site_description: Automated Financial Controls & Regulatory QA Framework
 theme:
   name: material
   palette:

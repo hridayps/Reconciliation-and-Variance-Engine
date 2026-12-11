@@ -1,6 +1,8 @@
-# TRACE: Trade-to-Ledger Reconciliation & Exception Engine
+# TRACE: Trade-to-Ledger Reconciliation & Exception Control Engine
 
-**TRACE** (*Trade Reconciliation, Anomaly & Control Engine*) is an end-to-end **control-execution platform** built to mirror how Risk Controllers, Product Control, and Middle Office teams validate trade-to-ledger completeness, investigate valuation variances, govern exceptions under SLAs, and tie internal risk exposures to external regulatory filings.
+*Automated Financial Controls & Regulatory QA Framework*
+
+**TRACE** (*Trade-to-Ledger Reconciliation & Exception Control Engine*) is an end-to-end **control-execution platform** built to mirror how Risk Controllers, Product Control, and Middle Office teams validate trade-to-ledger completeness, investigate valuation variances, govern exceptions under SLAs, and tie internal risk exposures to external regulatory filings.
 
 > **Simulation Notice**: All Front-Office blotter and General Ledger datasets in this repository are **100% synthetic** (anchored to public market/FX/holiday conventions). Module B SEC EDGAR XBRL tie-out uses public filing schemas as an external-reporting QA exercise and never implies access to confidential or employer data.
 

@@ -29,7 +29,7 @@ from trace_recon.flows import run_reconciliation_pipeline  # noqa: E402
 from trace_recon.models import ExceptionStatus  # noqa: E402
 
 st.set_page_config(
-    page_title="TRACE | Risk Control & Reconciliation Engine",
+    page_title="TRACE | Trade-to-Ledger Reconciliation & Exception Control Engine",
     page_icon=":shield:",
     layout="wide",
 )
@@ -38,9 +38,9 @@ cfg = load_config()
 outputs_dir = cfg.outputs_dir
 latest_meta_path = outputs_dir / "latest_run.json"
 
-st.title("TRACE: Trade-to-Ledger Reconciliation & Exception Engine")
+st.title("TRACE: Trade-to-Ledger Reconciliation & Exception Control Engine")
 st.caption(
-    "Control-execution platform for Risk Controllers & Middle Office | "
+    "Automated Financial Controls & Regulatory QA Framework | "
     "Disclaimer: Trade & GL data is synthetic; Module B SEC tie-out is a public-data exercise."
 )
 
